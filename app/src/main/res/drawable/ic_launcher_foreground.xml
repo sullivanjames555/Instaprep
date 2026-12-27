@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple bowl with a leaf: clean kitchen mark for InstaPrep -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Leaf -->
+    <path
+        android:fillColor="#FFF4C9A8"
+        android:pathData="M55,49 C46,45 45,35 57,29 C63,37 62,45 55,49 Z" />
+    <!-- Bowl rim -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M31,52 L77,52 L77,56 L31,56 Z" />
+    <!-- Bowl -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M33,56 L75,56 A21,21 0 0,1 33,56 Z" />
+    <!-- Base -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M46,78 L62,78 L62,81 L46,81 Z" />
+</vector>
