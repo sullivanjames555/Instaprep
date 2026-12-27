@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,8 +27,31 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk instaprep.apk
+
+      - name: Upload APK (build artifact)
         uses: actions/upload-artifact@v4
         with:
           name: instaprep-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: instaprep.apk
+
+      # Publish the newest build as a direct download:
+      # https://github.com/sullivanjames555/Instaprep/releases/latest/download/instaprep.apk
+      - name: Point the "latest" tag at this build
+        if: github.event_name != 'pull_request'
+        run: |
+          git tag -f latest
+          git push -f origin latest
+
+      - name: Publish latest release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: InstaPrep (latest build)
+          body: |
+            Newest InstaPrep build from main. Download instaprep.apk below and open it on your Android phone.
+            Debug-signed for now: you may need to uninstall the previous version before installing an update.
+          files: instaprep.apk
+          make_latest: true
