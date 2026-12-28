@@ -73,6 +73,11 @@ class Repository(private val context: Context) {
             }
             settings.starterPack = StarterPack2.VERSION
         }
+        if (settings.starterPack < StarterPack3.VERSION) {
+            // Link pack: queued here, imported from each page by the app in the background.
+            settings.packPending = settings.packPending + StarterPack3.links.map { (url, category) -> "$category|$url" }
+            settings.starterPack = StarterPack3.VERSION
+        }
     }
 
     private fun seedCategory(title: String): String = when {
@@ -141,7 +146,8 @@ class Repository(private val context: Context) {
                 idMap[r.id] = match.id
                 matched++
             } else {
-                val newId = recipes.upsert(r.copy(id = 0, updatedAt = System.currentTimeMillis()))
+                // Ratings are personal, so a shared file's ratings aren't copied.
+                val newId = recipes.upsert(r.copy(id = 0, rating = null, updatedAt = System.currentTimeMillis()))
                 idMap[r.id] = newId
                 existingRecipes += r.copy(id = newId)
                 addedRecipes += r

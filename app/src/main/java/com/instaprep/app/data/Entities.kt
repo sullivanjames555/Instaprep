@@ -12,7 +12,8 @@ object Categories {
     const val DINNER = "Dinner"
     const val SNACK = "Snack"
     const val SIDE = "Side"
-    val all = listOf(BREAKFAST, LUNCH, DINNER, SNACK, SIDE)
+    const val DESSERT = "Dessert"
+    val all = listOf(BREAKFAST, LUNCH, DINNER, SNACK, DESSERT, SIDE)
 }
 
 /** Meal slots in the calendar. Stored by [name]. */
@@ -20,7 +21,7 @@ enum class Slot(val label: String, val category: String) {
     BREAKFAST("Breakfast", Categories.BREAKFAST),
     LUNCH("Lunch", Categories.LUNCH),
     DINNER("Dinner", Categories.DINNER),
-    SNACK("Snack", Categories.SNACK);
+    SNACK("Snack & dessert", Categories.SNACK);
 
     companion object {
         fun of(name: String): Slot = entries.firstOrNull { it.name == name } ?: DINNER
@@ -55,6 +56,8 @@ data class RecipeEntity(
     val category: String? = null,
     val tags: String? = null,
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
+    // v4: your own rating, 1 (didn't like it) to 10 (family favorite); null = not rated yet.
+    val rating: Int? = null,
 ) {
     val categoryOrDefault: String get() = category ?: Categories.DINNER
     val tagList: List<String> get() = tags?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()

@@ -61,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.importer.BulkImporter
 import com.instaprep.app.LinkImport
 import androidx.compose.material3.AlertDialog
 import com.instaprep.app.data.RecipeEntity
@@ -86,6 +87,7 @@ fun ImportScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     var duplicate by remember { mutableStateOf<LinkImport.Duplicate?>(null) }
+    var bulkStatus by remember { mutableStateOf<String?>(null) }
 
     val runLink: suspend (String) -> Unit = { link ->
         busy = true
@@ -188,21 +190,41 @@ fun ImportScreen(
                         )
                         OutlinedTextField(
                             value = url,
-                            onValueChange = { url = it },
+                            onValueChange = { url = it; bulkStatus = null },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Recipe link") },
+                            label = { Text("Recipe link, or several (one per line)") },
                             placeholder = { Text("https://…") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                            maxLines = 8,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                             shape = RoundedCornerShape(14.dp),
                         )
-                        PrimaryButton(
-                            text = "Import recipe",
-                            enabled = !busy && urlRegex.containsMatchIn(url),
-                        ) {
-                            val link = urlRegex.find(url)?.value ?: return@PrimaryButton
-                            scope.launch { runLink(link) }
+                        val links = remember(url) { BulkImporter.extractLinks(url) }
+                        if (links.size > 1) {
+                            Text(
+                                "${links.size} links found. They'll be saved straight to your library without a review " +
+                                    "step; open any of them afterwards to check or edit.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            PrimaryButton(text = "Add all ${links.size} recipes", enabled = !busy) {
+                                busy = true
+                                scope.launch {
+                                    val summary = vm.importLinks(links) { done, total -> bulkStatus = "Importing $done of $total…" }
+                                    bulkStatus = summary.text() + summary.failed.joinToString("") { (link, why) -> "\n• $link: $why" }
+                                    if (summary.failed.isEmpty()) url = ""
+                                    busy = false
+                                }
+                            }
+                        } else {
+                            PrimaryButton(
+                                text = "Import recipe",
+                                enabled = !busy && urlRegex.containsMatchIn(url),
+                            ) {
+                                val link = urlRegex.find(url)?.value ?: return@PrimaryButton
+                                scope.launch { runLink(link) }
+                            }
                         }
+                        bulkStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     }
 
                     1 -> {

@@ -52,6 +52,11 @@ import com.instaprep.app.domain.DietIssue
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
@@ -81,8 +86,10 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
     }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ALL) }
+    var sort by rememberSaveable { mutableStateOf(SORT_NAME) }
+    var sortMenu by remember { mutableStateOf(false) }
     val filters = listOf(ALL, FAVORITES) + Categories.all
-    val shown = remember(recipes, query, filter) {
+    val shown = remember(recipes, query, filter, sort) {
         recipes.filter { r ->
             val matchesFilter = when (filter) {
                 ALL -> true
@@ -94,6 +101,14 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
                 q.isEmpty() || r.title.contains(q, true) || r.tagList.any { it.contains(q, true) } ||
                     r.ingredients.any { it.contains(q, true) }
                 )
+        }.let { list ->
+            when (sort) {
+                // Unrated recipes go last; ties broken by name.
+                SORT_RATING -> list.sortedWith(compareByDescending<RecipeEntity> { it.rating ?: 0 }.thenBy { it.title.lowercase() })
+                SORT_PROTEIN -> list.sortedWith(compareByDescending<RecipeEntity> { it.protein ?: -1.0 }.thenBy { it.title.lowercase() })
+                SORT_NEWEST -> list.sortedByDescending { it.createdAt }
+                else -> list.sortedBy { it.title.lowercase() }
+            }
         }
     }
 
@@ -119,7 +134,24 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EyebrowText("Recipe library")
-                    Text("${recipes.size} recipes", style = MaterialTheme.typography.headlineSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${recipes.size} recipes", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        Box {
+                            TextButton(onClick = { sortMenu = true }) {
+                                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(" $sort")
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                listOf(SORT_NAME, SORT_RATING, SORT_PROTEIN, SORT_NEWEST).forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = { sort = option; sortMenu = false },
+                                        trailingIcon = { if (option == sort) Icon(Icons.Filled.Check, contentDescription = null) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
@@ -201,7 +233,8 @@ private fun RecipeGridCard(recipe: RecipeEntity, badge: String?, onClick: () -> 
                 Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    listOf(recipe.categoryOrDefault, recipe.shortStats()).filter { it.isNotBlank() }.joinToString(" · "),
+                    listOfNotNull(recipe.rating?.let { "★ $it/10" }, recipe.categoryOrDefault, recipe.shortStats())
+                        .filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -211,3 +244,8 @@ private fun RecipeGridCard(recipe: RecipeEntity, badge: String?, onClick: () -> 
         }
     }
 }
+
+private const val SORT_NAME = "A to Z"
+private const val SORT_RATING = "Top rated"
+private const val SORT_PROTEIN = "Most protein"
+private const val SORT_NEWEST = "Newest"

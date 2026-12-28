@@ -26,6 +26,16 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_STARTER_PACK, if (seeded) 1 else 0)
         set(value) = prefs.edit().putInt(KEY_STARTER_PACK, value).apply()
 
+    /** Built-in pack links still to import, stored as "category|url". Retried at each launch. */
+    var packPending: Set<String>
+        get() = prefs.getStringSet(KEY_PACK_PENDING, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_PACK_PENDING, value.toSet()).apply()
+
+    /** True once photos saved before 0.2.4 have been re-saved at the smaller size. */
+    var photosShrunk: Boolean
+        get() = prefs.getBoolean(KEY_PHOTOS_SHRUNK, false)
+        set(value) = prefs.edit().putBoolean(KEY_PHOTOS_SHRUNK, value).apply()
+
     /** Recipe links whose sites offered no usable photo, so automatic photo fetching skips them. */
     var photoNotAvailable: Set<String>
         get() = prefs.getStringSet(KEY_NO_PHOTO, emptySet())?.toSet() ?: emptySet()
@@ -45,5 +55,7 @@ class Settings(context: Context) {
         const val KEY_LAST_BACKUP = "last_backup_at"
         const val KEY_NO_PHOTO = "photo_not_available"
         const val KEY_STARTER_PACK = "starter_pack"
+        const val KEY_PHOTOS_SHRUNK = "photos_shrunk"
+        const val KEY_PACK_PENDING = "pack_pending"
     }
 }

@@ -2,6 +2,22 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.4 (versionCode 6) — 2026-12-28
+
+### Added
+- **Rate recipes 1–10** for yourselves on each recipe page; tap the same number to clear. Cards show "★ 8/10". The recipe list can sort by **Top rated**, **Most protein**, **Newest** or **A to Z**. Ratings aren't copied when you add someone else's file.
+- **Your own food photos** from the gallery or the camera, on any recipe page and when typing in a new recipe. Camera photos are turned upright automatically.
+- **40 high-protein recipes, including 6 desserts** (brownies, mousse, cheesecake, cottage cheese ice cream, banana bread, protein cookies). The phone imports them in the background from each recipe's page, the same as pasting the link, with ingredients, published nutrition and photo. Pages it can't reach right now are retried later (see More).
+- **Add several links at once**: paste a list of recipe links into the Link box.
+- **Dessert** category. The plan's Snack slot is now "Snack & dessert".
+
+### Changed
+- Recipe photos are stored at up to 1,200 px instead of 1,600 px. Photos already saved are re-saved smaller once, in the background, and unused photo files are cleaned up.
+- A photo you remove isn't fetched again automatically.
+
+### Data
+- Database version 4: adds the rating. Upgrades keep your data. Backups and CSV include ratings.
+
 ## 0.2.3 (versionCode 5) — 2026-12-28
 
 ### Added

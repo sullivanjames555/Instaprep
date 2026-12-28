@@ -197,10 +197,10 @@ object BackupManager {
         val file = File(exportDir(context), "InstaPrep-csv-${stamp()}.zip")
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.putText("recipes.csv", Csv.table(
-                listOf("id", "title", "category", "favorite", "servings", "prep_minutes", "cook_minutes", "calories",
+                listOf("id", "title", "category", "favorite", "rating", "servings", "prep_minutes", "cook_minutes", "calories",
                     "protein_g", "carbs_g", "fat_g", "tags", "source_url", "ingredients", "steps", "notes"),
                 s.recipes.map { r ->
-                    listOf(r.id, r.title, r.categoryOrDefault, r.favorite, r.servings, r.prepMinutes, r.cookMinutes, r.calories,
+                    listOf(r.id, r.title, r.categoryOrDefault, r.favorite, r.rating, r.servings, r.prepMinutes, r.cookMinutes, r.calories,
                         r.protein, r.carbs, r.fat, r.tags, r.sourceUrl, r.ingredients.joinToString(" | "),
                         r.steps.joinToString(" | "), r.notes)
                 },
@@ -305,6 +305,7 @@ object JsonMapping {
         .put("ingredients", JSONArray(r.ingredients)).put("steps", JSONArray(r.steps)).put("notes", r.notes)
         .put("createdAt", r.createdAt).put("imagePath", r.imagePath ?: JSONObject.NULL)
         .put("imageSourceUrl", r.imageSourceUrl ?: JSONObject.NULL).put("favorite", r.favorite)
+        .put("rating", r.rating ?: JSONObject.NULL)
         .put("category", r.category ?: JSONObject.NULL).put("tags", r.tags ?: JSONObject.NULL).put("updatedAt", r.updatedAt)
 
     private fun recipeFrom(o: JSONObject): RecipeEntity {
@@ -321,6 +322,7 @@ object JsonMapping {
             ingredients = strings("ingredients"), steps = strings("steps"), notes = o.optString("notes"),
             createdAt = o.optLong("createdAt", System.currentTimeMillis()), imagePath = o.optNullableString("imagePath"),
             imageSourceUrl = o.optNullableString("imageSourceUrl"), favorite = o.optBoolean("favorite"),
+            rating = o.optNullableInt("rating")?.coerceIn(1, 10),
             category = o.optNullableString("category"), tags = o.optNullableString("tags"),
             updatedAt = o.optLong("updatedAt", 0L),
         )

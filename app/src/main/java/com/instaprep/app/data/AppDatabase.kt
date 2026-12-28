@@ -164,7 +164,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun groceryDao(): GroceryDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "instaprep.db"
 
         /** v0.1 -> v0.2: recipe photos, favorites, categories, tags; calendar, household and grocery tables. */
@@ -206,13 +206,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v0.2.3 -> v0.2.4: a 1-10 rating per recipe. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recipes` ADD COLUMN `rating` INTEGER")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

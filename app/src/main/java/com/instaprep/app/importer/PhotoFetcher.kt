@@ -51,8 +51,8 @@ object PhotoFetcher {
     }
 
     /**
-     * Fills in photos for every recipe that's missing one. Sites that had no usable photo are
-     * remembered and skipped next time, unless [retryAll] is set (the "Get recipe photos" button).
+     * Fills in photos for every recipe that's missing one. Each link is tried automatically only once
+     * (so a photo you remove isn't fetched again); [retryAll] (the "Get recipe photos" button) tries all.
      */
     suspend fun fillMissing(context: Context, repo: Repository, retryAll: Boolean): Summary = lock.withLock {
         val noPhotoSites = if (retryAll) mutableSetOf() else repo.settings.photoNotAvailable.toMutableSet()
@@ -64,7 +64,10 @@ object PhotoFetcher {
             val key = RecipeParser.normalizeUrl(link)
             if (key in noPhotoSites) continue
             when (fetch(context, repo, r)) {
-                is Outcome.Saved -> saved++
+                is Outcome.Saved -> {
+                    saved++
+                    noPhotoSites += key
+                }
                 Outcome.NoPhoto -> {
                     none++
                     noPhotoSites += key

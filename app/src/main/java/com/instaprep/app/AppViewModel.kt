@@ -12,6 +12,7 @@ import com.instaprep.app.data.GroceryExtraEntity
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.data.PlanEntryEntity
 import com.instaprep.app.data.RecipeEntity
+import com.instaprep.app.data.StarterPack3
 import com.instaprep.app.data.Repository
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.ThemeMode
@@ -21,6 +22,7 @@ import com.instaprep.app.domain.GroceryBuilder
 import com.instaprep.app.domain.GrocerySection
 import com.instaprep.app.domain.PlannedMeal
 import com.instaprep.app.domain.Weeks
+import com.instaprep.app.importer.BulkImporter
 import com.instaprep.app.importer.ImageStore
 import com.instaprep.app.importer.OcrHelper
 import com.instaprep.app.importer.PhotoFetcher
@@ -83,6 +85,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Text or a link shared into the app from another app (for example Chrome). */
     var sharedText by mutableStateOf<String?>(null)
 
+    // ---------- Built-in link packs and "Add several links" ----------
+    /** Progress or result of adding the built-in high-protein pack, shown in More. */
+    var packStatus by mutableStateOf<String?>(null)
+    var packRunning by mutableStateOf(false)
+        private set
+
+    /**
+     * Imports the pack links still waiting (from the phone, like pasting each link). Links that
+     * worked, were already in the library, or have no recipe are done; ones that couldn't be
+     * reached (offline, site busy) stay queued for the next launch or the retry button.
+     */
+    fun addPendingPackRecipes() {
+        if (packRunning) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val pending = repo.settings.packPending.toMutableSet()
+            if (pending.isEmpty()) return@launch
+            packRunning = true
+            val links = pending.mapNotNull { entry ->
+                val bar = entry.indexOf('|')
+                if (bar < 0) null else entry.substring(bar + 1) to entry.substring(0, bar)
+            }
+            val summary = BulkImporter.importAll(
+                getApplication(), repo, links, StarterPack3.TAG,
+                onProgress = { done, total -> packStatus = "Adding high-protein recipes: $done of $total…" },
+                onEach = { url, outcome ->
+                    val keep = outcome is BulkImporter.Outcome.Failed && outcome.canRetry
+                    if (!keep) {
+                        pending.removeAll { it.endsWith("|$url") }
+                        repo.settings.packPending = pending
+                    }
+                },
+            )
+            packStatus = if (pending.isEmpty()) {
+                "High-protein recipes added. ${summary.text()}"
+            } else {
+                "${summary.text()} ${pending.size} couldn't be reached right now; tap to try again."
+            }
+            packRunning = false
+        }
+    }
+
+    val packWaiting: Int get() = repo.settings.packPending.size
+
+    /** Imports several pasted links straight into the library. */
+    suspend fun importLinks(links: List<String>, onProgress: (Int, Int) -> Unit): BulkImporter.Summary =
+        BulkImporter.importAll(getApplication(), repo, links.map { it to null }, onProgress = onProgress)
+            .also { fillMissingPhotos() }
+
     // ---------- Recipe photos ----------
     /** Message from the last "Get recipe photos" run, shown on the backup screen. */
     var photoStatus by mutableStateOf<String?>(null)
@@ -120,7 +170,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         editTarget = recipe
     }
 
-    suspend fun save(recipe: RecipeEntity): Long = withContext(Dispatchers.IO) { repo.saveRecipe(recipe) }
+    /** Saves a recipe; if its photo was replaced or removed, the old photo file is deleted. */
+    suspend fun save(recipe: RecipeEntity): Long = withContext(Dispatchers.IO) {
+        val old = if (recipe.id != 0L) repo.recipeOnce(recipe.id) else null
+        val id = repo.saveRecipe(recipe)
+        if (old?.imagePath != null && old.imagePath != recipe.imagePath) ImageStore.delete(getApplication(), old.imagePath)
+        id
+    }
+
+    /** Deletes a stored photo file that isn't going to be kept (e.g. replaced during an edit). */
+    fun deleteImage(name: String?) {
+        if (name == null) return
+        viewModelScope.launch(Dispatchers.IO) { ImageStore.delete(getApplication(), name) }
+    }
+
+    /** Sets the user's own photo of the dish (gallery or camera) on a saved recipe. */
+    suspend fun setOwnPhoto(recipe: RecipeEntity, uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val name = ImageStore.importFromUri(getApplication(), uri)
+            val current = repo.recipeOnce(recipe.id) ?: recipe
+            save(current.copy(imagePath = name, imageSourceUrl = null))
+            Unit
+        }
+    }
+
+    fun removePhoto(recipe: RecipeEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.recipeOnce(recipe.id) ?: return@launch
+            save(current.copy(imagePath = null, imageSourceUrl = null))
+        }
+    }
+
+    /** Your 1-10 rating; null clears it. */
+    fun setRating(recipe: RecipeEntity, rating: Int?) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.recipeOnce(recipe.id) ?: return@launch
+            repo.saveRecipe(current.copy(rating = rating?.coerceIn(1, 10)))
+        }
+    }
 
     fun toggleFavorite(recipe: RecipeEntity) {
         viewModelScope.launch(Dispatchers.IO) { repo.saveRecipe(recipe.copy(favorite = !recipe.favorite)) }
@@ -335,7 +422,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch(Dispatchers.IO) {
             repo.seedIfNeeded()
+            addPendingPackRecipes()
             fillMissingPhotos()
+            runCatching {
+                val inUse = repo.snapshot().recipes.mapNotNull { it.imagePath }.toSet()
+                ImageStore.tidy(getApplication(), inUse, shrinkLarge = !repo.settings.photosShrunk)
+                repo.settings.photosShrunk = true
+            }
         }
     }
 }

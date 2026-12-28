@@ -53,7 +53,9 @@ import com.instaprep.app.domain.DietCheck
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
+import com.instaprep.app.ui.components.PhotoButtons
 import com.instaprep.app.ui.components.RecipeImage
+import com.instaprep.app.ui.components.rememberPhotoPicker
 import com.instaprep.app.ui.components.toLines
 import kotlinx.coroutines.launch
 
@@ -86,9 +88,17 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
     val anyoneHasLists = members.any { !it.allergies.isNullOrBlank() || !it.dislikes.isNullOrBlank() }
     var photoError by remember { mutableStateOf<String?>(null) }
 
-    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            vm.storePhoto(uri).fold({ imagePath = it; photoError = null }, { photoError = it.message ?: "Couldn't use that photo." })
+    // Photos picked here but not kept (replaced again, or the edit is abandoned) are deleted.
+    val picker = rememberPhotoPicker(onError = { photoError = it }) { uri ->
+        scope.launch {
+            vm.storePhoto(uri).fold(
+                {
+                    if (imagePath != start.imagePath) vm.deleteImage(imagePath)
+                    imagePath = it
+                    photoError = null
+                },
+                { photoError = it.message ?: "Couldn't use that photo." },
+            )
         }
     }
 
@@ -100,6 +110,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                 navigationIcon = {
                     IconButton(onClick = {
                         if (isNew) vm.discardDraftImage(start)
+                        if (imagePath != start.imagePath) vm.deleteImage(imagePath)
                         onBack()
                     }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
@@ -157,12 +168,14 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RecipeImage(imagePath, title.ifBlank { "?" }, Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)), maxSize = 300)
-                Column(Modifier.padding(start = 12.dp)) {
-                    OutlinedButton(onClick = {
-                        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }) { Text(if (imagePath == null) "Add photo" else "Change photo") }
-                    if (imagePath != null) TextButton(onClick = { imagePath = null }) { Text("Remove photo") }
+                RecipeImage(imagePath, title.ifBlank { "?" }, Modifier.size(96.dp).clip(RoundedCornerShape(18.dp)), maxSize = 300)
+                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (imagePath == null) "Add a photo of the dish" else "Photo", style = MaterialTheme.typography.labelLarge)
+                    PhotoButtons(picker)
+                    if (imagePath != null) TextButton(onClick = {
+                        if (imagePath != start.imagePath) vm.deleteImage(imagePath)
+                        imagePath = null
+                    }) { Text("Remove photo") }
                 }
             }
             photoError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

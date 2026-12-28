@@ -299,3 +299,24 @@ class StarterPackTest {
         }
     }
 }
+
+class LinkPackTest {
+    @Test
+    fun packLinksAreUniqueHttpsAndCategorized() {
+        val links = com.instaprep.app.data.StarterPack3.links
+        assertEquals(40, links.size)
+        assertEquals(40, links.map { com.instaprep.app.importer.RecipeParser.normalizeUrl(it.first) }.toSet().size)
+        links.forEach { (url, category) ->
+            assertTrue(url, url.startsWith("https://"))
+            assertTrue(url, category in com.instaprep.app.data.Categories.all)
+        }
+        assertTrue(links.count { it.second == com.instaprep.app.data.Categories.DESSERT } >= 6)
+    }
+
+    @Test
+    fun extractLinksFromPastedText() {
+        val text = "Try these:\nhttps://a.com/one/\nhttps://b.com/two, and https://a.com/one/ again (https://c.com/x)."
+        assertEquals(listOf("https://a.com/one/", "https://b.com/two", "https://c.com/x"),
+            com.instaprep.app.importer.BulkImporter.extractLinks(text))
+    }
+}

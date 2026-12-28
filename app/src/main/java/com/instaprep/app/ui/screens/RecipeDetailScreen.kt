@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +72,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.filled.Image
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Slot
@@ -80,7 +83,9 @@ import com.instaprep.app.domain.Quantities
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.ui.components.Pill
+import com.instaprep.app.ui.components.PhotoButtons
 import com.instaprep.app.ui.components.RecipeImage
+import com.instaprep.app.ui.components.rememberPhotoPicker
 import com.instaprep.app.ui.components.Stepper
 import com.instaprep.app.ui.components.minutesLabel
 import com.instaprep.app.ui.components.whole
@@ -100,6 +105,15 @@ fun RecipeDetailScreen(
     val members by vm.members.collectAsState()
     var photoBusy by remember { mutableStateOf(false) }
     var photoMessage by remember { mutableStateOf<String?>(null) }
+    val currentRecipe by rememberUpdatedState(recipe)
+    val picker = rememberPhotoPicker(onError = { photoMessage = it }) { uri ->
+        val r = currentRecipe ?: return@rememberPhotoPicker
+        photoBusy = true
+        scope.launch {
+            photoMessage = vm.setOwnPhoto(r, uri).fold({ "Photo saved." }, { it.message ?: "Couldn't use that photo." })
+            photoBusy = false
+        }
+    }
     var confirmDelete by remember { mutableStateOf(false) }
     var showAddToPlan by remember { mutableStateOf(false) }
     val checked = remember(id) { mutableStateListOf<Int>() }
@@ -185,21 +199,28 @@ fun RecipeDetailScreen(
                         Text(r.sourceName?.let { "Original recipe · $it" } ?: "Original recipe")
                     }
                 }
-                if (r.imagePath == null && !r.sourceUrl.isNullOrBlank()) {
-                    OutlinedButton(
-                        onClick = {
-                            photoBusy = true
-                            scope.launch {
-                                photoMessage = vm.fetchPhoto(r)
-                                photoBusy = false
-                            }
-                        },
-                        enabled = !photoBusy,
-                        shape = RoundedCornerShape(14.dp),
-                    ) {
-                        Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (photoBusy) "Getting photo…" else "Get photo from recipe page")
+                // Your own photo of the dish (gallery or camera), or the recipe page's photo.
+                Text(
+                    if (r.imagePath == null) "Add a photo of the dish" else "Change photo",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PhotoButtons(picker, enabled = !photoBusy)
+                    if (r.imagePath == null && !r.sourceUrl.isNullOrBlank()) {
+                        TextButton(
+                            onClick = {
+                                photoBusy = true
+                                scope.launch {
+                                    photoMessage = vm.fetchPhoto(r)
+                                    photoBusy = false
+                                }
+                            },
+                            enabled = !photoBusy,
+                        ) { Text(if (photoBusy) "Getting photo…" else "Use recipe page photo") }
+                    }
+                    if (r.imagePath != null) {
+                        TextButton(onClick = { vm.removePhoto(r); photoMessage = null }, enabled = !photoBusy) { Text("Remove") }
                     }
                 }
                 photoMessage?.let {
@@ -217,6 +238,8 @@ fun RecipeDetailScreen(
                     r.cookMinutes?.let { Pill("Cook ${minutesLabel(it)}") }
                     r.tagList.forEach { Pill("#$it") }
                 }
+                Spacer(Modifier.height(16.dp))
+                RatingRow(r.rating) { vm.setRating(r, it) }
                 Spacer(Modifier.height(16.dp))
                 NutritionCard(r)
             }
@@ -393,5 +416,43 @@ private fun Stat(label: String, value: String?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value ?: "–", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(label, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Your own 1-10 rating. Tap a number to set it; tap the same number again to clear it. */
+@Composable
+private fun RatingRow(rating: Int?, onRate: (Int?) -> Unit) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Your rating", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(
+                when (rating) {
+                    null -> "Not rated yet"
+                    in 9..10 -> "$rating/10 · Family favorite"
+                    in 7..8 -> "$rating/10 · Make again"
+                    in 4..6 -> "$rating/10 · It was OK"
+                    else -> "$rating/10 · Skip it"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            (1..10).forEach { n ->
+                val filled = rating != null && n <= rating
+                Surface(
+                    onClick = { onRate(if (rating == n) null else n) },
+                    shape = CircleShape,
+                    color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(30.dp).semantics { contentDescription = "Rate $n out of 10" },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("$n", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
     }
 }

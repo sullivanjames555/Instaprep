@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
@@ -67,6 +68,16 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit) 
                     else "${members.size} people · $servings servings a meal",
                     onClick = onHousehold,
                 )
+            }
+            if (vm.packRunning || vm.packStatus != null || vm.packWaiting > 0) {
+                item {
+                    NavRow(
+                        icon = Icons.Filled.FitnessCenter,
+                        title = "40 high-protein recipes",
+                        subtitle = vm.packStatus ?: "${vm.packWaiting} recipes waiting to be added. Tap to add them now",
+                        onClick = { vm.addPendingPackRecipes() },
+                    )
+                }
             }
             item {
                 val missing = vm.recipes.collectAsState().value.count { it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
