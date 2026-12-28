@@ -1,14 +1,21 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
-package com.instaprep.app.ui
+package com.instaprep.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,9 +25,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,26 +42,28 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
+import com.instaprep.app.ui.components.RecipeImage
+import com.instaprep.app.ui.components.toLines
 import kotlinx.coroutines.launch
 
 @Composable
-fun EditRecipeScreen(
-    vm: AppViewModel,
-    onBack: () -> Unit,
-    onSaved: (Long) -> Unit,
-) {
+fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val start = vm.editTarget ?: RecipeEntity(title = "")
     val isNew = start.id == 0L
     val scope = rememberCoroutineScope()
 
     var title by remember(start) { mutableStateOf(start.title) }
     var sourceUrl by remember(start) { mutableStateOf(start.sourceUrl.orEmpty()) }
+    var category by remember(start) { mutableStateOf(start.categoryOrDefault) }
+    var tags by remember(start) { mutableStateOf(start.tags.orEmpty()) }
     var servings by remember(start) { mutableStateOf(start.servings.toString()) }
     var prep by remember(start) { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
     var cook by remember(start) { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
@@ -63,17 +74,26 @@ fun EditRecipeScreen(
     var ingredients by remember(start) { mutableStateOf(start.ingredients.joinToString("\n")) }
     var steps by remember(start) { mutableStateOf(start.steps.joinToString("\n")) }
     var notes by remember(start) { mutableStateOf(start.notes) }
+    var imagePath by remember(start) { mutableStateOf(start.imagePath) }
     var saving by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf<String?>(null) }
+
+    val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            vm.storePhoto(uri).fold({ imagePath = it; photoError = null }, { photoError = it.message ?: "Couldn't use that photo." })
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (isNew) "New recipe" else "Edit recipe", fontWeight = FontWeight.SemiBold) },
+                title = { Text(if (isNew) "Review recipe" else "Edit recipe") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    IconButton(onClick = {
+                        if (isNew) vm.discardDraftImage(start)
+                        onBack()
+                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
                     TextButton(
@@ -84,6 +104,8 @@ fun EditRecipeScreen(
                                 title = title.trim(),
                                 sourceUrl = sourceUrl.trim().ifBlank { null },
                                 sourceName = if (sourceUrl.isBlank()) null else start.sourceName,
+                                category = category,
+                                tags = tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ").ifBlank { null },
                                 servings = servings.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                                 prepMinutes = prep.toIntOrNull(),
                                 cookMinutes = cook.toIntOrNull(),
@@ -94,26 +116,19 @@ fun EditRecipeScreen(
                                 ingredients = ingredients.toLines(),
                                 steps = steps.toLines(),
                                 notes = notes.trim(),
+                                imagePath = imagePath,
+                                imageSourceUrl = if (imagePath == start.imagePath) start.imageSourceUrl else null,
                             )
-                            scope.launch {
-                                val id = vm.save(updated)
-                                onSaved(id)
-                            }
+                            scope.launch { onSaved(vm.save(updated)) }
                         },
                     ) { Text("Save") }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -126,55 +141,49 @@ fun EditRecipeScreen(
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(
-                        text = "Imported. Check the ingredients and steps, fix anything that looks off, then tap Save.",
+                        "Imported. Check the details, fix anything that looks off, then tap Save. Fields the source didn't provide are left empty.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(14.dp),
                     )
                 }
             }
 
-            Field("Recipe name", title, { title = it })
-            Field("Link to original (optional)", sourceUrl, { sourceUrl = it }, keyboard = KeyboardType.Uri)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RecipeImage(imagePath, title.ifBlank { "?" }, Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)), maxSize = 300)
+                Column(Modifier.padding(start = 12.dp)) {
+                    OutlinedButton(onClick = {
+                        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text(if (imagePath == null) "Add photo" else "Change photo") }
+                    if (imagePath != null) TextButton(onClick = { imagePath = null }) { Text("Remove photo") }
+                }
+            }
+            photoError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Field("Recipe name", title, { title = it })
+            Text("Category", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Categories.all.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) }
+            }
+            Field("Tags, separated by commas", tags, { tags = it })
+            Field("Link to original (optional)", sourceUrl, { sourceUrl = it }, keyboard = KeyboardType.Uri)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Servings", servings, { servings = it }, Modifier.weight(1f), KeyboardType.Number)
                 Field("Prep min", prep, { prep = it }, Modifier.weight(1f), KeyboardType.Number)
                 Field("Cook min", cook, { cook = it }, Modifier.weight(1f), KeyboardType.Number)
             }
-
-            Text(
-                "Nutrition per serving",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Nutrition per serving", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Calories", calories, { calories = it }, Modifier.weight(1f), KeyboardType.Decimal)
                 Field("Protein g", protein, { protein = it }, Modifier.weight(1f), KeyboardType.Decimal)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Carbs g", carbs, { carbs = it }, Modifier.weight(1f), KeyboardType.Decimal)
                 Field("Fat g", fat, { fat = it }, Modifier.weight(1f), KeyboardType.Decimal)
             }
-
-            Field(
-                label = "Ingredients (one per line)",
-                value = ingredients,
-                onChange = { ingredients = it },
-                minLines = 6,
-            )
-            Field(
-                label = "Steps (one per line)",
-                value = steps,
-                onChange = { steps = it },
-                minLines = 6,
-            )
-            Field(
-                label = "Notes",
-                value = notes,
-                onChange = { notes = it },
-                minLines = 3,
-            )
+            Field("Ingredients (one per line)", ingredients, { ingredients = it }, minLines = 6)
+            Field("Steps (one per line)", steps, { steps = it }, minLines = 6)
+            Field("Notes", notes, { notes = it }, minLines = 3)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -200,6 +209,4 @@ private fun Field(
     )
 }
 
-/** 39.0 -> "39", 15.6 -> "15.6" */
-private fun numberText(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+private fun numberText(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()

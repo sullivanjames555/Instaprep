@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
+
+## 0.2.0 (versionCode 2) — 2026-12-27
+
+First full working release: a standalone Android app that stores everything on the phone.
+
+### Added
+- **New design**: forest green, sage and warm ivory, with **light and dark modes** (System, Light or Dark in More).
+- **Bottom navigation**: Home, Plan, Recipes, Shop, More.
+- **Dashboard**: today's meals, meals planned this week, days covered, average calories and protein per day, a "cook ahead" list for the next 7 days, and grocery progress.
+- **Meal calendar**: week view with day strip, Breakfast/Lunch/Dinner/Snack slots, add from a searchable recipe picker, per-meal servings, lock and remove.
+- **Recipe library**: photo grid, search by name, ingredient or tag, category filters, favorites.
+- **Recipe page**: large photo, serving-size scaling of ingredients, add to meal plan for any of the next 14 days.
+- **Recipe photos**: link import saves the recipe's designated image (JSON-LD or `og:image`) as optimized WebP, unless the page sets `noimageindex`. Add or change a photo from the gallery when editing.
+- **Categories and tags** on recipes.
+- **Grocery list**: built from the week's plan, scaled to each meal's servings, merged across recipes (volumes and weights are added together), sorted by store section, with check-off, your own extra items, and sharing as text.
+- **Household**: people with portion sizes (adult, teen, child) that set default servings, plus optional calorie, protein and carb targets.
+- **Backup and restore**: one versioned .zip with all data (JSON), a copy of the database, recipe photos and settings. Share to Google Drive or save on the phone; restore from a file.
+- **Export**: CSV (recipes, meal plan, household, grocery list) and JSON, shared through Android's share sheet.
+- **Duplicate detection**: importing a page already in your library offers to open the existing recipe.
+- Unit tests for ingredient parsing, scaling, grocery consolidation, SSRF address checks, text import and the backup format, run on every build.
+
+### Changed
+- Link import now uses a safe fetcher: https only (http is upgraded), ports 80/443, every address and redirect checked so links can't reach your phone or home network, 5 MB page and 10 MB image limits, no access-control workarounds.
+- Microdata recipe markup is read when a page has no JSON-LD.
+- Builds are now **release builds** (faster). With the signing secrets configured (see README), every build is signed with the same private key, so updates install over the previous version and keep your data.
+- Database schema version 2, with a migration that keeps version 0.1 recipes.
+
+### Upgrade note
+- Version 0.1 was signed with a temporary key, so Android won't install 0.2.0 over it. Uninstall 0.1 first (its only data was the starter recipes, which 0.2.0 includes). Once the signing key is set up, updates install over the top.
+
+## 0.1.0 (versionCode 1) — 2026-12-27
+- Recipe library with 11 starter recipes, import by link, pasted text and photo (ML Kit), edit, delete, share, and share-sheet import from Chrome.

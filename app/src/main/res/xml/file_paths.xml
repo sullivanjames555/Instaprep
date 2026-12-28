@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
+    <!-- Camera photos for recipe import -->
     <cache-path name="images" path="images/" />
+    <!-- Backups and exports shared through the Android share sheet -->
+    <cache-path name="exports" path="exports/" />
 </paths>

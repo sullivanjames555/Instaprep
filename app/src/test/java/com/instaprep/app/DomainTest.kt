@@ -1,0 +1,180 @@
+package com.instaprep.app
+
+import com.instaprep.app.backup.Csv
+import com.instaprep.app.backup.JsonMapping
+import com.instaprep.app.data.GroceryCheckEntity
+import com.instaprep.app.data.GroceryExtraEntity
+import com.instaprep.app.data.HouseholdMemberEntity
+import com.instaprep.app.data.PlanEntryEntity
+import com.instaprep.app.data.RecipeEntity
+import com.instaprep.app.data.Snapshot
+import com.instaprep.app.domain.GroceryBuilder
+import com.instaprep.app.domain.IngredientParser
+import com.instaprep.app.domain.Measure
+import com.instaprep.app.domain.PlannedMeal
+import com.instaprep.app.domain.Quantities
+import com.instaprep.app.importer.RecipeParser
+import com.instaprep.app.importer.SafeFetcher
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetAddress
+
+class IngredientParserTest {
+    @Test fun mixedNumberAndUnit() {
+        val p = IngredientParser.parse("1½ lb boneless skinless chicken breast")
+        assertEquals(1.5, p.quantity!!, 1e-9)
+        assertEquals(Measure.LB, p.measure)
+        assertEquals("boneless skinless chicken breast", p.name)
+    }
+
+    @Test fun sizeInParenthesesAndPrepNote() {
+        val p = IngredientParser.parse("2 (15 oz) cans cannellini beans, drained and rinsed")
+        assertEquals(2.0, p.quantity!!, 1e-9)
+        assertEquals(Measure.CAN, p.measure)
+        assertEquals("cannellini beans", p.name)
+        assertTrue(p.note.contains("15 oz"))
+        assertTrue(p.note.contains("drained"))
+    }
+
+    @Test fun fractionsAndRanges() {
+        assertEquals(0.25, IngredientParser.parse("¼ tsp cayenne pepper").quantity!!, 1e-9)
+        val range = IngredientParser.parse("2-3 cloves garlic")
+        assertEquals(2.0, range.quantity!!, 1e-9)
+        assertEquals(3.0, range.quantityMax!!, 1e-9)
+        assertEquals(Measure.CLOVE, range.measure)
+    }
+
+    @Test fun labelIsStripped() {
+        val p = IngredientParser.parse("Sauce: ½ cup plain nonfat Greek yogurt")
+        assertEquals(0.5, p.quantity!!, 1e-9)
+        assertEquals(Measure.CUP, p.measure)
+        assertEquals("plain nonfat Greek yogurt", p.name)
+    }
+
+    @Test fun noQuantity() {
+        val p = IngredientParser.parse("Black pepper, to taste")
+        assertNull(p.quantity)
+        assertEquals("Black pepper", p.name)
+    }
+
+    @Test fun nameKeysMergeCommonVariants() {
+        assertEquals(IngredientParser.nameKey("yellow onions"), IngredientParser.nameKey("Yellow Onion"))
+        assertEquals(IngredientParser.nameKey("large eggs"), IngredientParser.nameKey("egg"))
+    }
+}
+
+class QuantitiesTest {
+    @Test fun formatting() {
+        assertEquals("1½", Quantities.format(1.5))
+        assertEquals("⅓", Quantities.format(1.0 / 3))
+        assertEquals("2", Quantities.format(1.97))
+        assertEquals("12", Quantities.format(12.4))
+    }
+
+    @Test fun scaling() {
+        assertEquals("3 cups chicken broth", Quantities.scaleLine("2 cups chicken broth", 1.5))
+        assertEquals("¾ tsp salt", Quantities.scaleLine("1½ tsp salt", 0.5))
+        assertEquals("Salt to taste", Quantities.scaleLine("Salt to taste", 2.0))
+        assertEquals("2 cups rice", Quantities.scaleLine("2 cups rice", 1.0))
+    }
+}
+
+class GroceryBuilderTest {
+    @Test fun mergesAndScales() {
+        val meals = listOf(
+            PlannedMeal("Chili", 6, 6, listOf("1 onion, diced", "2 cups chicken broth", "1½ lb chicken breast")),
+            PlannedMeal("Tacos", 4, 8, listOf("1 small onion, chopped", "1 Tbsp chili powder", "1 lb lean ground turkey")),
+        )
+        val sections = GroceryBuilder.build(meals)
+        val lines = sections.flatMap { it.lines }
+        val onion = lines.first { it.name.lowercase().contains("onion") }
+        assertEquals("3", onion.amount) // 1 + (1 x 2)
+        assertEquals(2, onion.mealCount)
+        assertEquals("2 cups", lines.first { it.name.contains("broth") }.amount)
+        assertEquals("2 lb", lines.first { it.name.contains("turkey") }.amount) // 1 lb x 2
+        assertEquals("Produce", onion.section)
+        assertEquals("Meat & seafood", lines.first { it.name.contains("chicken") }.section)
+    }
+
+    @Test fun deterministic() {
+        val meals = listOf(PlannedMeal("A", 2, 4, listOf("1 cup rice", "2 eggs", "Salt")))
+        assertEquals(GroceryBuilder.build(meals), GroceryBuilder.build(meals))
+    }
+
+    @Test fun volumesConvert() {
+        val meals = listOf(PlannedMeal("A", 1, 1, listOf("8 Tbsp butter", "4 Tbsp butter")))
+        assertEquals("¾ cup", GroceryBuilder.build(meals).flatMap { it.lines }.single().amount)
+    }
+}
+
+class SafeFetcherTest {
+    @Test fun privateAddressesAreBlocked() {
+        listOf("127.0.0.1", "10.1.2.3", "192.168.1.1", "172.16.0.5", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1")
+            .forEach { assertTrue(it, SafeFetcher.isPrivate(InetAddress.getByName(it))) }
+    }
+
+    @Test fun publicAddressesAreAllowed() {
+        listOf("8.8.8.8", "1.1.1.1", "2606:4700:4700::1111")
+            .forEach { assertFalse(it, SafeFetcher.isPrivate(InetAddress.getByName(it))) }
+    }
+}
+
+class RecipeParserTest {
+    @Test fun textWithHeadings() {
+        val r = RecipeParser.fromText(
+            """
+            Easy Chili
+            Serves 6
+            Ingredients
+            - 1 lb ground turkey
+            - 1 onion, diced
+            Instructions
+            1. Brown the turkey with the onion.
+            2. Simmer everything for 20 minutes.
+            """.trimIndent(),
+        )
+        assertEquals("Easy Chili", r.title)
+        assertEquals(6, r.servings)
+        assertEquals(listOf("1 lb ground turkey", "1 onion, diced"), r.ingredients)
+        assertEquals("Brown the turkey with the onion.", r.steps.first())
+    }
+
+    @Test fun urlNormalization() {
+        assertEquals(
+            "https://example.com/recipe/chili",
+            RecipeParser.normalizeUrl("http://www.Example.com/recipe/chili/?utm_source=x&fbclid=y"),
+        )
+        assertEquals("https://example.com/r?id=5", RecipeParser.normalizeUrl("https://example.com/r?id=5&utm_medium=z"))
+    }
+}
+
+class BackupFormatTest {
+    @Test fun jsonRoundTrip() {
+        val snapshot = Snapshot(
+            recipes = listOf(
+                RecipeEntity(
+                    id = 7, title = "Chili", servings = 6, calories = 505.0, protein = null,
+                    ingredients = listOf("1 onion"), steps = listOf("Cook"), favorite = true, category = "Dinner",
+                    tags = "batch, freezer", imagePath = "a.webp", createdAt = 1, updatedAt = 2,
+                ),
+            ),
+            plan = listOf(PlanEntryEntity(id = 1, date = "2026-12-28", slot = "DINNER", recipeId = 7, servings = 4, locked = true)),
+            members = listOf(HouseholdMemberEntity(id = 1, name = "James", portion = 1.0, calorieTarget = 2200)),
+            groceryChecks = listOf(GroceryCheckEntity("2026-12-28", "onion|each", true)),
+            groceryExtras = listOf(GroceryExtraEntity(id = 3, weekStart = "2026-12-28", text = "Coffee", checked = false)),
+        )
+        val back = JsonMapping.snapshotFromJson(JsonMapping.snapshotToJson(snapshot))
+        assertEquals(snapshot, back)
+    }
+
+    @Test fun csvEscaping() {
+        assertEquals("\"a, b\"", Csv.cell("a, b"))
+        assertEquals("\"say \"\"hi\"\"\"", Csv.cell("say \"hi\""))
+        assertEquals("'=SUM(A1)", Csv.cell("=SUM(A1)"))
+        assertEquals("", Csv.cell(null))
+        assertEquals("505", Csv.cell(505.0))
+    }
+}

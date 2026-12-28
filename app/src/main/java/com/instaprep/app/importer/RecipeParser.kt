@@ -7,45 +7,114 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import java.io.ByteArrayInputStream
 import java.net.URI
+import java.net.URL
+
+/** A parsed web recipe plus the image the page designates for it (if any and if allowed). */
+class WebImport(val draft: RecipeEntity, val imageUrl: String?, val method: String)
 
 /**
  * Turns a recipe web page or a block of text into a draft recipe the user can check and save.
  *
- * Links: most recipe sites embed schema.org "Recipe" data (JSON-LD) for Google. We read that first,
- * because it is clean and includes servings, times and often nutrition. If a page has none, we fall
- * back to the text parser on the page's visible text.
+ * Links, best source first:
+ * 1. schema.org Recipe JSON-LD (what most recipe sites publish for search engines)
+ * 2. Microdata (itemtype=…/Recipe)
+ * 3. The page's visible text, through the text parser
+ * Missing values (nutrition, times) stay empty; nothing is invented.
  */
 object RecipeParser {
 
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) " +
-            "Chrome/124.0 Mobile Safari/537.36"
+    private const val MAX_PAGE = 5 * 1024 * 1024
 
     // ---------- Links ----------
 
-    suspend fun fromUrl(url: String): RecipeEntity = withContext(Dispatchers.IO) {
-        val doc = Jsoup.connect(url)
-            .userAgent(USER_AGENT)
-            .timeout(20_000)
-            .followRedirects(true)
-            .get()
-        val host = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
+    suspend fun fromUrl(url: String): WebImport = withContext(Dispatchers.IO) {
+        val response = SafeFetcher.fetch(
+            url = url,
+            maxBytes = MAX_PAGE,
+            accept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+            isAllowedType = { it.contains("html") || it.isBlank() },
+        )
+        val charset = Regex("charset=([\\w-]+)").find(response.contentType)?.groupValues?.get(1)
+        val doc = Jsoup.parse(ByteArrayInputStream(response.body), charset, response.finalUrl)
+        val canonical = canonicalUrl(doc, response.finalUrl)
+        val host = runCatching { URI(canonical).host?.removePrefix("www.") }.getOrNull()
+        val siteName = doc.select("meta[property=og:site_name]").attr("content").takeIf { it.isNotBlank() } ?: host
 
         val structured = doc.select("script[type=application/ld+json]").firstNotNullOfOrNull { script ->
             runCatching { findRecipe(JSONTokener(script.data().trim()).nextValue()) }.getOrNull()
         }
 
-        val draft = if (structured != null) {
-            fromJsonLd(structured)
-        } else {
-            val text = buildString {
-                appendLine(doc.title())
-                doc.select("h1, h2, h3, li, p").forEach { appendLine(it.text()) }
+        val (draft, ldImage, method) = when {
+            structured != null -> Triple(fromJsonLd(structured), imageFrom(structured.opt("image")), "Recipe data (JSON-LD)")
+            doc.select("[itemtype~=(?i)schema.org/Recipe]").isNotEmpty() -> Triple(fromMicrodata(doc), null, "Recipe markup (microdata)")
+            else -> {
+                val text = buildString {
+                    appendLine(doc.select("h1").first()?.text() ?: doc.title())
+                    doc.select("h2, h3, li, p").forEach { appendLine(it.text()) }
+                }
+                Triple(fromText(text), null, "Page text")
             }
-            fromText(text)
         }
-        draft.copy(sourceUrl = url, sourceName = host)
+
+        val robots = doc.select("meta[name=robots]").attr("content").lowercase()
+        val imageAllowed = !robots.contains("noimageindex") && !robots.contains("none")
+        val image = if (imageAllowed) {
+            (ldImage ?: doc.select("meta[property=og:image]").attr("content").takeIf { it.isNotBlank() })
+                ?.let { runCatching { URL(URL(response.finalUrl), it).toString() }.getOrNull() }
+        } else null
+
+        WebImport(draft.copy(sourceUrl = canonical, sourceName = siteName), image, method)
+    }
+
+    /** The page's canonical address with tracking parameters removed; used for duplicate detection. */
+    fun canonicalUrl(doc: Document?, fallback: String): String {
+        val raw = doc?.select("link[rel=canonical]")?.attr("abs:href")?.takeIf { it.startsWith("http") } ?: fallback
+        return normalizeUrl(raw)
+    }
+
+    fun normalizeUrl(raw: String): String = runCatching {
+        val uri = URI(raw.trim())
+        val query = uri.rawQuery?.split('&')
+            ?.filterNot { p ->
+                val k = p.substringBefore('=').lowercase()
+                k.startsWith("utm_") || k in setOf("fbclid", "gclid", "mc_cid", "mc_eid", "ref")
+            }
+            ?.joinToString("&")
+            ?.takeIf { it.isNotBlank() }
+        val path = (uri.rawPath ?: "").trimEnd('/').ifBlank { "/" }
+        val scheme = if (uri.scheme.equals("http", true)) "https" else uri.scheme.lowercase()
+        "$scheme://${uri.host.lowercase().removePrefix("www.")}$path" + (query?.let { "?$it" } ?: "")
+    }.getOrDefault(raw.trim())
+
+    private fun imageFrom(node: Any?): String? = when (node) {
+        is String -> node.takeIf { it.isNotBlank() }
+        is JSONArray -> (0 until node.length()).firstNotNullOfOrNull { imageFrom(node.opt(it)) }
+        is JSONObject -> node.optString("url").ifBlank { node.optString("@id") }.takeIf { it.startsWith("http") || it.startsWith("/") }
+        else -> null
+    }
+
+    private fun fromMicrodata(doc: Document): RecipeEntity {
+        val root = doc.select("[itemtype~=(?i)schema.org/Recipe]").first()
+        fun prop(name: String) = root?.select("[itemprop=$name]")
+        return RecipeEntity(
+            title = prop("name")?.first()?.text()?.trim().orEmpty().ifBlank { doc.title() },
+            servings = firstNumber(prop("recipeYield")?.first()?.text())?.toInt() ?: 4,
+            prepMinutes = isoMinutes(prop("prepTime")?.first()?.attr("content")),
+            cookMinutes = isoMinutes(prop("cookTime")?.first()?.attr("content")),
+            calories = firstNumber(prop("calories")?.first()?.text()),
+            protein = firstNumber(prop("proteinContent")?.first()?.text()),
+            carbs = firstNumber(prop("carbohydrateContent")?.first()?.text()),
+            fat = firstNumber(prop("fatContent")?.first()?.text()),
+            ingredients = (prop("recipeIngredient")?.takeIf { it.isNotEmpty() } ?: prop("ingredients"))
+                ?.map { it.text().trim() }?.filter { it.isNotBlank() }.orEmpty(),
+            steps = prop("recipeInstructions")?.flatMap { el ->
+                val items = el.select("li")
+                if (items.isNotEmpty()) items.map { it.text().trim() } else listOf(el.text().trim())
+            }?.filter { it.isNotBlank() }.orEmpty(),
+        )
     }
 
     private fun findRecipe(node: Any?): JSONObject? = when (node) {

@@ -1,0 +1,109 @@
+package com.instaprep.app.data
+
+import android.content.Context
+import androidx.room.withTransaction
+import com.instaprep.app.importer.ImageStore
+import kotlinx.coroutines.flow.Flow
+
+/** Everything stored by the app, in one portable shape (used by backup, restore and export). */
+data class Snapshot(
+    val recipes: List<RecipeEntity>,
+    val plan: List<PlanEntryEntity>,
+    val members: List<HouseholdMemberEntity>,
+    val groceryChecks: List<GroceryCheckEntity>,
+    val groceryExtras: List<GroceryExtraEntity>,
+)
+
+/**
+ * The single entry point to stored data. Screens and the view model never touch DAOs directly,
+ * so a future sync or Google Drive layer can wrap this class without changing the UI.
+ */
+class Repository(private val context: Context) {
+    val db = AppDatabase.get(context)
+    val settings = Settings(context)
+    private val recipes = db.recipeDao()
+    private val plan = db.planDao()
+    private val household = db.householdDao()
+    private val grocery = db.groceryDao()
+
+    // Recipes
+    fun allRecipes(): Flow<List<RecipeEntity>> = recipes.all()
+    fun recipe(id: Long): Flow<RecipeEntity?> = recipes.byId(id)
+    suspend fun findBySourceUrl(url: String): RecipeEntity? = recipes.bySourceUrl(url)
+    suspend fun saveRecipe(recipe: RecipeEntity): Long = recipes.upsert(recipe.copy(updatedAt = System.currentTimeMillis()))
+
+    suspend fun deleteRecipe(recipe: RecipeEntity) {
+        db.withTransaction {
+            plan.deleteForRecipe(recipe.id)
+            recipes.delete(recipe)
+        }
+        ImageStore.delete(context, recipe.imagePath)
+    }
+
+    /** First launch only: load the starter recipes. Upgrades from v0.1 keep their data. */
+    suspend fun seedIfNeeded() {
+        if (settings.seeded) return
+        if (recipes.count() == 0) {
+            recipes.insertAll(SeedRecipes.all.map { it.copy(category = seedCategory(it.title)) })
+        }
+        settings.seeded = true
+    }
+
+    private fun seedCategory(title: String): String = when {
+        title.contains("Oats") || title.contains("Egg Bites") -> Categories.BREAKFAST
+        title.contains("Burger Bowls") || title.contains("Tuna") -> Categories.LUNCH
+        else -> Categories.DINNER
+    }
+
+    // Calendar
+    fun planBetween(start: String, end: String): Flow<List<PlanEntryEntity>> = plan.between(start, end)
+    suspend fun savePlanEntry(entry: PlanEntryEntity): Long = plan.upsert(entry)
+    suspend fun deletePlanEntry(entry: PlanEntryEntity) = plan.delete(entry)
+
+    // Household
+    fun members(): Flow<List<HouseholdMemberEntity>> = household.all()
+    suspend fun saveMember(member: HouseholdMemberEntity): Long = household.upsert(member)
+    suspend fun deleteMember(member: HouseholdMemberEntity) = household.delete(member)
+
+    // Grocery
+    fun groceryChecks(weekStart: String): Flow<List<GroceryCheckEntity>> = grocery.checks(weekStart)
+    fun groceryExtras(weekStart: String): Flow<List<GroceryExtraEntity>> = grocery.extras(weekStart)
+    suspend fun setGroceryCheck(weekStart: String, key: String, checked: Boolean) =
+        grocery.setCheck(GroceryCheckEntity(weekStart, key, checked))
+    suspend fun clearGroceryChecks(weekStart: String) = grocery.clearChecks(weekStart)
+    suspend fun saveExtra(extra: GroceryExtraEntity) = grocery.upsertExtra(extra)
+    suspend fun deleteExtra(extra: GroceryExtraEntity) = grocery.deleteExtra(extra)
+
+    // Backup support
+    suspend fun snapshot(): Snapshot = Snapshot(
+        recipes = recipes.allOnce(),
+        plan = plan.allOnce(),
+        members = household.allOnce(),
+        groceryChecks = grocery.allChecksOnce(),
+        groceryExtras = grocery.allExtrasOnce(),
+    )
+
+    /** Replaces all stored data with [snapshot] in one transaction (used by restore). */
+    suspend fun replaceAll(snapshot: Snapshot) {
+        db.withTransaction {
+            grocery.deleteAllChecks()
+            grocery.deleteAllExtras()
+            plan.deleteAll()
+            household.deleteAll()
+            recipes.deleteAll()
+            recipes.insertAll(snapshot.recipes)
+            plan.insertAll(snapshot.plan)
+            household.insertAll(snapshot.members)
+            grocery.insertChecks(snapshot.groceryChecks)
+            grocery.insertExtras(snapshot.groceryExtras)
+        }
+        settings.seeded = true
+    }
+
+    /** Flushes the write-ahead log so the database file on disk is complete (for backups). */
+    fun checkpoint() {
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+    }
+
+    fun databaseFile() = context.getDatabasePath(AppDatabase.NAME)
+}

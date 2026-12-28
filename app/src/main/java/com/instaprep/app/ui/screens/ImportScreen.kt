@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.instaprep.app.ui
+package com.instaprep.app.ui.screens
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -61,6 +61,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.LinkImport
+import androidx.compose.material3.AlertDialog
 import com.instaprep.app.data.RecipeEntity
 import kotlinx.coroutines.launch
 import java.io.File
@@ -71,6 +73,7 @@ private val urlRegex = Regex("https?://\\S+")
 fun ImportScreen(
     vm: AppViewModel,
     onBack: () -> Unit,
+    onOpenRecipe: (Long) -> Unit,
     onDraft: (RecipeEntity) -> Unit,
 ) {
     val context = LocalContext.current
@@ -82,21 +85,16 @@ fun ImportScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    var duplicate by remember { mutableStateOf<LinkImport.Duplicate?>(null) }
 
     val runLink: suspend (String) -> Unit = { link ->
         busy = true
         error = null
-        vm.importUrl(link)
-            .onSuccess { draft ->
-                if (draft.ingredients.isEmpty() && draft.steps.isEmpty()) {
-                    error = "That page didn't have a recipe I could read. Try copying the recipe and using Text."
-                } else {
-                    onDraft(draft)
-                }
-            }
-            .onFailure {
-                error = "Couldn't open that page. Check your connection, or copy the recipe and use Text."
-            }
+        when (val result = vm.importUrl(link)) {
+            is LinkImport.Ready -> onDraft(result.draft)
+            is LinkImport.Duplicate -> duplicate = result
+            is LinkImport.Failed -> error = result.message + " You can also copy the recipe and use Text."
+        }
         busy = false
     }
 
@@ -124,7 +122,7 @@ fun ImportScreen(
     }
 
     // A link or recipe text shared into InstaPrep from another app.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(vm.sharedText) {
         val shared = vm.sharedText ?: return@LaunchedEffect
         vm.sharedText = null
         val link = urlRegex.find(shared)?.value
@@ -271,6 +269,30 @@ fun ImportScreen(
                 }
             }
         }
+    }
+
+    duplicate?.let { dup ->
+        AlertDialog(
+            onDismissRequest = {
+                vm.discardDraftImage(dup.draft)
+                duplicate = null
+            },
+            title = { Text("Already in your library") },
+            text = { Text("\"${dup.existing.title}\" was imported from this page before. Open it, or import a second copy?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.discardDraftImage(dup.draft)
+                    duplicate = null
+                    onOpenRecipe(dup.existing.id)
+                }) { Text("Open existing") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    duplicate = null
+                    onDraft(dup.draft)
+                }) { Text("Import again") }
+            },
+        )
     }
 }
 

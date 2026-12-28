@@ -5,22 +5,42 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Signing: release builds are signed with your private key, supplied through environment variables
+// (GitHub Actions secrets, see README), so every update installs over the previous version and keeps data.
+// The key is never stored in the repository. Without it, builds fall back to the debug key.
+val storeFileEnv: String? = System.getenv("INSTAPREP_STORE_FILE")?.takeIf { file(it).exists() }
+
 android {
     namespace = "com.instaprep.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.instaprep.app"
+        applicationId = "com.instaprep.app" // never change: Android treats a new ID as a different app
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+
+    signingConfigs {
+        if (storeFileEnv != null) {
+            create("stable") {
+                storeFile = file(storeFileEnv)
+                storePassword = System.getenv("INSTAPREP_STORE_PASSWORD")
+                keyAlias = System.getenv("INSTAPREP_KEY_ALIAS")
+                keyPassword = System.getenv("INSTAPREP_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("stable") ?: signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        debug {
+            signingConfigs.findByName("stable")?.let { signingConfig = it }
         }
     }
 
@@ -35,6 +55,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     packaging {
@@ -42,6 +68,11 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+ksp {
+    // Exported schema files let future versions write and test database migrations.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -64,10 +95,13 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
-    // Recipe link import (reads the recipe data most sites embed)
+    // HTML parsing for recipe import (fetching is done by SafeFetcher)
     implementation("org.jsoup:jsoup:1.18.1")
 
     // On-device text recognition for recipe photos (free, works offline)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

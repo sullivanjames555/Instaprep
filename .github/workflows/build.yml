@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_PRIVATE_KEY: ${{ secrets.INSTAPREP_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,19 +26,38 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      # Private signing key from repository secrets (never stored in the repo). Without it: temporary debug key.
+      - name: Use private signing key (if configured)
+        if: env.HAS_PRIVATE_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.INSTAPREP_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/instaprep.keystore"
+          echo "INSTAPREP_STORE_FILE=$RUNNER_TEMP/instaprep.keystore" >> "$GITHUB_ENV"
+          echo "INSTAPREP_STORE_PASSWORD=${{ secrets.INSTAPREP_STORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "INSTAPREP_KEY_ALIAS=${{ secrets.INSTAPREP_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "INSTAPREP_KEY_PASSWORD=${{ secrets.INSTAPREP_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build release APK
+        run: gradle assembleRelease --stacktrace
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk instaprep.apk
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk instaprep.apk
+          cp app/build/outputs/apk/release/app-release.apk "instaprep-$VERSION.apk"
 
       - name: Upload APK (build artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: instaprep-debug-apk
-          path: instaprep.apk
+          name: instaprep-${{ env.VERSION }}-apk
+          path: instaprep-*.apk
 
-      # Publish the newest build as a direct download:
+      # Newest build of main, always at:
       # https://github.com/sullivanjames555/Instaprep/releases/latest/download/instaprep.apk
       - name: Point the "latest" tag at this build
         if: github.event_name != 'pull_request'
@@ -49,9 +70,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: InstaPrep (latest build)
+          name: InstaPrep ${{ env.VERSION }} (latest build)
           body: |
-            Newest InstaPrep build from main. Download instaprep.apk below and open it on your Android phone.
-            Debug-signed for now: you may need to uninstall the previous version before installing an update.
-          files: instaprep.apk
+            InstaPrep ${{ env.VERSION }}. Download instaprep.apk and open it on your Android phone.
+            See CHANGELOG.md for what's new. Updates install over the previous version and keep your data.
+          files: |
+            instaprep.apk
+            instaprep-${{ env.VERSION }}.apk
           make_latest: true
