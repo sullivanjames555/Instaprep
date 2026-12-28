@@ -96,7 +96,7 @@ class GroceryBuilderTest {
         assertEquals("2 cups", lines.first { it.name.contains("broth") }.amount)
         assertEquals("2 lb", lines.first { it.name.contains("turkey") }.amount) // 1 lb x 2
         assertEquals("Produce", onion.section)
-        assertEquals("Meat & seafood", lines.first { it.name.contains("chicken") }.section)
+        assertEquals("Meat & seafood", lines.first { it.name.lowercase().contains("chicken") }.section)
     }
 
     @Test fun deterministic() {
