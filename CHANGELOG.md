@@ -2,6 +2,11 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.3 (versionCode 5) — 2026-12-28
+
+### Added
+- **Starter pack 2: 11 more recipes** built into the app, for the week of Jan 4: Slow Cooker Honey Garlic Chicken, Cheesy Rotisserie Chicken Enchilada Skillet, One Pot Cheeseburger Pasta, Turkey Meatballs in Tomato Sauce, Fluffy Greek Yogurt Pancakes, Greek Yogurt Chicken Salad, Korean Beef Bowl, Sheet Pan Shrimp Fajitas, Turkey Sloppy Joes, Freezer Breakfast Burritos and Chicken Burrito Bowl Meal Prep. New installs get them with the original 11. Existing installs get them once on the next launch. Recipes already in your library (same link or name) are skipped, and deleting one keeps it deleted. Their photos come from each recipe page automatically.
+
 ## 0.2.2 (versionCode 4) — 2026-12-27
 
 ### Added

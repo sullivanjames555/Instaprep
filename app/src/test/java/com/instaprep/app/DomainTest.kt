@@ -282,3 +282,20 @@ class DietCheckTest {
         assertEquals(listOf("peanuts", "tree nuts", "shellfish"), dietCheck.parseList(" Peanuts,tree  nuts; shellfish, ,peanuts"))
     }
 }
+
+class StarterPackTest {
+    @Test
+    fun packsAreCompleteAndDontOverlap() {
+        val all = com.instaprep.app.data.SeedRecipes.all + com.instaprep.app.data.StarterPack2.all
+        assertEquals(all.size, all.map { it.title.lowercase() }.toSet().size)
+        assertEquals(all.size, all.mapNotNull { it.sourceUrl }.toSet().size)
+        com.instaprep.app.data.StarterPack2.all.forEach { r ->
+            assertTrue(r.title, r.sourceUrl!!.startsWith("https://"))
+            assertTrue(r.title, r.ingredients.isNotEmpty() && r.steps.isNotEmpty())
+            assertTrue(r.title, r.category in com.instaprep.app.data.Categories.all)
+            // No starter recipe should match another one when merged.
+            val others = all.filter { it !== r }
+            assertNull(r.title, com.instaprep.app.domain.MergeRules.findMatch(r, others))
+        }
+    }
+}

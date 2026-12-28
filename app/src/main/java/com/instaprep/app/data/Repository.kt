@@ -48,12 +48,31 @@ class Repository(private val context: Context) {
     }
 
     /** First launch only: load the starter recipes. Upgrades from v0.1 keep their data. */
+    /**
+     * Adds the built-in starter recipes. A fresh install gets every pack; an existing install gets
+     * only packs it hasn't had yet, skipping recipes already in the library (same link or name).
+     * A pack is added once, so deleting one of its recipes keeps it deleted.
+     */
     suspend fun seedIfNeeded() {
-        if (settings.seeded) return
-        if (recipes.count() == 0) {
-            recipes.insertAll(SeedRecipes.all.map { it.copy(category = seedCategory(it.title)) })
+        if (!settings.seeded) {
+            if (recipes.count() == 0) {
+                recipes.insertAll(SeedRecipes.all.map { it.copy(category = seedCategory(it.title)) })
+            }
+            settings.seeded = true
+            settings.starterPack = 1
         }
-        settings.seeded = true
+        if (settings.starterPack < StarterPack2.VERSION) {
+            db.withTransaction {
+                val existing = recipes.allOnce().toMutableList()
+                for (r in StarterPack2.all) {
+                    if (MergeRules.findMatch(r, existing) == null) {
+                        val id = recipes.upsert(r)
+                        existing += r.copy(id = id)
+                    }
+                }
+            }
+            settings.starterPack = StarterPack2.VERSION
+        }
     }
 
     private fun seedCategory(title: String): String = when {

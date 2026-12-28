@@ -21,6 +21,11 @@ class Settings(context: Context) {
         get() = prefs.getLong(KEY_LAST_BACKUP, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_BACKUP, value).apply()
 
+    /** Newest built-in starter pack already added (0 = none). Each pack is added once, never re-added. */
+    var starterPack: Int
+        get() = prefs.getInt(KEY_STARTER_PACK, if (seeded) 1 else 0)
+        set(value) = prefs.edit().putInt(KEY_STARTER_PACK, value).apply()
+
     /** Recipe links whose sites offered no usable photo, so automatic photo fetching skips them. */
     var photoNotAvailable: Set<String>
         get() = prefs.getStringSet(KEY_NO_PHOTO, emptySet())?.toSet() ?: emptySet()
@@ -39,5 +44,6 @@ class Settings(context: Context) {
         const val KEY_SEEDED = "seeded"
         const val KEY_LAST_BACKUP = "last_backup_at"
         const val KEY_NO_PHOTO = "photo_not_available"
+        const val KEY_STARTER_PACK = "starter_pack"
     }
 }
