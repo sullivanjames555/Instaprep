@@ -398,7 +398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val mine = saved.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
             .sortedWith(compareByDescending<RecipeEntity> { it.favorite }.thenBy { it.title.lowercase() })
         val common = try {
-            FoodDatabase.search(getApplication(), q)
+            FoodDatabase.search(getApplication<Application>(), q)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
