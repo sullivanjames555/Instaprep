@@ -2,6 +2,12 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.1 (versionCode 3) — 2026-12-27
+
+### Added
+- **Add from a file** (More → Backup, restore and export): adds the recipes, planned meals and household members from an InstaPrep backup (.zip) or JSON export to what you already have. Nothing existing is changed or removed. Recipes you already have (same link, or same name) aren't added twice, meals already planned for the same day and slot are skipped, and the file's app settings are ignored. Good for loading a shared meal plan.
+- Restore also accepts a JSON export, not just a backup .zip.
+
 ## 0.2.0 (versionCode 2) — 2026-12-27
 
 First full working release: a standalone Android app that stores everything on the phone.

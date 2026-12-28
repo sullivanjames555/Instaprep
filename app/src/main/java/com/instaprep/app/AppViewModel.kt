@@ -279,6 +279,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         snapshot.recipes.size
     }
 
+    /** Adds a backup or JSON export's recipes, meals and people without replacing anything. */
+    suspend fun addFromFile(uri: Uri): Result<String> = runCatching {
+        BackupManager.merge(getApplication(), repo, uri).summary()
+    }
+
     suspend fun exportJson(): Result<File> = runCatching { BackupManager.exportJson(getApplication(), repo) }
 
     suspend fun exportCsv(): Result<File> = runCatching {

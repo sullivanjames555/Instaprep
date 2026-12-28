@@ -178,3 +178,41 @@ class BackupFormatTest {
         assertEquals("505", Csv.cell(505.0))
     }
 }
+
+class MergeRulesTest {
+    private val existing = listOf(
+        RecipeEntity(id = 1, title = "Turkey Tacos", sourceUrl = "https://www.example.com/turkey-tacos/"),
+        RecipeEntity(id = 2, title = "Grandma's Chili"),
+    )
+
+    @Test
+    fun matchesBySourceLinkIgnoringTracking() {
+        val incoming = RecipeEntity(id = 9, title = "Best Tacos", sourceUrl = "http://example.com/turkey-tacos?utm_source=x")
+        assertEquals(1L, com.instaprep.app.domain.MergeRules.findMatch(incoming, existing)?.id)
+    }
+
+    @Test
+    fun matchesByNameWhenNoLink() {
+        val incoming = RecipeEntity(id = 9, title = "  grandma's   CHILI ")
+        assertEquals(2L, com.instaprep.app.domain.MergeRules.findMatch(incoming, existing)?.id)
+    }
+
+    @Test
+    fun newRecipeHasNoMatch() {
+        assertNull(com.instaprep.app.domain.MergeRules.findMatch(RecipeEntity(title = "Baked Ziti"), existing))
+    }
+
+    @Test
+    fun sameMealSameDayIsDuplicate() {
+        val a = PlanEntryEntity(id = 1, date = "2026-12-28", slot = "DINNER", recipeId = 1, servings = 4)
+        val b = a.copy(id = 7, servings = 2)
+        assertEquals(com.instaprep.app.domain.MergeRules.mealKey(a), com.instaprep.app.domain.MergeRules.mealKey(b))
+    }
+
+    @Test
+    fun peopleMatchedByName() {
+        val people = listOf(HouseholdMemberEntity(id = 1, name = "James", portion = 1.0))
+        assertFalse(com.instaprep.app.domain.MergeRules.isNewMember(HouseholdMemberEntity(name = "james", portion = 1.0), people))
+        assertTrue(com.instaprep.app.domain.MergeRules.isNewMember(HouseholdMemberEntity(name = "Wife", portion = 1.0), people))
+    }
+}

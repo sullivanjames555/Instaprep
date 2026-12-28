@@ -18,7 +18,7 @@ Before big changes, make a backup: **More → Backup, restore and export → Cre
 - Import from recipe links (also by sharing a page from Chrome), pasted text or a photo
 - Serving-size scaling, consolidated grocery list by store section, household servings
 - Light and dark mode
-- Backup and restore (.zip), CSV and JSON export
+- Backup and restore (.zip), "Add from a file" to merge a shared plan, CSV and JSON export
 
 See [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md).
 

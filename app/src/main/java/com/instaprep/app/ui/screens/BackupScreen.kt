@@ -58,6 +58,16 @@ fun BackupScreen(vm: AppViewModel, onBack: () -> Unit) {
     var backupFile by remember { mutableStateOf<File?>(null) }
     var pendingSave by remember { mutableStateOf<File?>(null) }
     var confirmRestore by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickTypes = arrayOf("application/zip", "application/x-zip-compressed", "application/json", "application/octet-stream", "text/plain")
+    val addLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            busy = true
+            scope.launch {
+                message = vm.addFromFile(uri).fold({ "Added: $it" }, { "Couldn't add that file: ${it.message}" })
+                busy = false
+            }
+        }
+    }
     var lastBackup by remember { mutableStateOf(vm.lastBackupAt) }
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -133,11 +143,23 @@ fun BackupScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
 
             Section(
+                title = "Add from a file",
+                body = "Add recipes, planned meals and household members from an InstaPrep backup or JSON export, such as a meal plan someone shared with you. Nothing you already have is changed or removed, and recipes you already have aren't added twice.",
+            ) {
+                Button(
+                    onClick = { addLauncher.launch(pickTypes) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Add from a file") }
+            }
+
+            Section(
                 title = "Restore from a backup",
                 body = "Pick an InstaPrep backup file. This replaces everything currently in the app.",
             ) {
                 OutlinedButton(
-                    onClick = { restoreLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+                    onClick = { restoreLauncher.launch(pickTypes) },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),

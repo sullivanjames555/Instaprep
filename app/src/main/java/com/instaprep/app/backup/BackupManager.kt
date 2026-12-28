@@ -12,6 +12,7 @@ import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Repository
 import com.instaprep.app.data.Snapshot
 import com.instaprep.app.domain.GrocerySection
+import com.instaprep.app.domain.MergeResult
 import com.instaprep.app.importer.ImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +41,7 @@ object BackupManager {
     const val FORMAT = "instaprep-backup"
     const val FORMAT_VERSION = 1
     private const val MAX_ENTRY = 50 * 1024 * 1024
+    private const val MAX_JSON = 20 * 1024 * 1024
     private val safeImageName = Regex("^[A-Za-z0-9._-]{1,100}$")
 
     private fun stamp(): String = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date())
@@ -77,14 +79,26 @@ object BackupManager {
         file
     }
 
-    /** Restores an archive made by [createBackup]. Replaces all current data. */
-    suspend fun restore(context: Context, repo: Repository, uri: Uri): Snapshot = withContext(Dispatchers.IO) {
+    /** Contents of an InstaPrep file, read and checked but not yet applied. */
+    class Archive(val snapshot: Snapshot, val images: Map<String, ByteArray>, val settings: JSONObject?)
+
+    /**
+     * Reads and validates an InstaPrep backup (.zip) or a JSON export (.json). Nothing is changed.
+     * Accepting the JSON export means a plan someone shares as JSON can also be added.
+     */
+    suspend fun read(context: Context, uri: Uri): Archive = withContext(Dispatchers.IO) {
+        val input = context.contentResolver.openInputStream(uri)?.buffered()
+            ?: throw IllegalArgumentException("Couldn't open that file.")
+        input.mark(4)
+        val isZip = input.read() == 0x50 && input.read() == 0x4B
+        input.reset()
+        if (!isZip) return@withContext input.use { readJson(it.readCapped(MAX_JSON)) }
+
         var manifest: JSONObject? = null
         var data: JSONObject? = null
         var settings: JSONObject? = null
         val images = mutableMapOf<String, ByteArray>()
-        val input = context.contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("Couldn't open that file.")
-        ZipInputStream(input.buffered()).use { zip ->
+        ZipInputStream(input).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (entry.isDirectory) continue
@@ -102,17 +116,66 @@ object BackupManager {
             }
         }
         val m = manifest ?: throw IllegalArgumentException("This isn't an InstaPrep backup (no manifest).")
-        if (m.optString("format") != FORMAT) throw IllegalArgumentException("This isn't an InstaPrep backup.")
-        if (m.optInt("formatVersion", 0) > FORMAT_VERSION) {
-            throw IllegalArgumentException("This backup was made by a newer InstaPrep. Update the app first.")
-        }
+        checkFormat(m)
         val snapshot = JsonMapping.snapshotFromJson(data ?: throw IllegalArgumentException("The backup has no data."))
-        images.forEach { (name, bytes) ->
+        Archive(snapshot, images, settings)
+    }
+
+    private fun readJson(bytes: ByteArray): Archive {
+        val root = try {
+            JSONObject(bytes.decodeToString())
+        } catch (e: Exception) {
+            throw IllegalArgumentException("That file isn't an InstaPrep backup or export.")
+        }
+        if (root.has("format")) checkFormat(root)
+        val data = root.optJSONObject("data") ?: root
+        if (!data.has("recipes")) throw IllegalArgumentException("That file has no InstaPrep recipes in it.")
+        return Archive(JsonMapping.snapshotFromJson(data), emptyMap(), null)
+    }
+
+    private fun checkFormat(m: JSONObject) {
+        val format = m.optString("format")
+        if (format != FORMAT) throw IllegalArgumentException("This isn't an InstaPrep backup.")
+        if (m.optInt("formatVersion", 0) > FORMAT_VERSION) {
+            throw IllegalArgumentException("This file was made by a newer InstaPrep. Update the app first.")
+        }
+    }
+
+    /** Restores a backup. Replaces all current data. */
+    suspend fun restore(context: Context, repo: Repository, uri: Uri): Snapshot = withContext(Dispatchers.IO) {
+        val archive = read(context, uri)
+        archive.images.forEach { (name, bytes) ->
             if (ImageStore.hasImageSignature(bytes)) ImageStore.file(context, name).writeBytes(bytes)
         }
-        repo.replaceAll(snapshot)
-        settings?.let { repo.settings.applyJson(it) }
-        snapshot
+        repo.replaceAll(archive.snapshot)
+        archive.settings?.let { repo.settings.applyJson(it) }
+        archive.snapshot
+    }
+
+    /**
+     * Adds a file's recipes, meals and people to what's already in the app. Nothing is replaced or
+     * deleted, and the file's settings are ignored. Photos of newly added recipes are saved under
+     * fresh names so they can never overwrite an existing photo.
+     */
+    suspend fun merge(context: Context, repo: Repository, uri: Uri): MergeResult = withContext(Dispatchers.IO) {
+        val archive = read(context, uri)
+        val renamed = mutableMapOf<String, String>()
+        val recipes = archive.snapshot.recipes.map { r ->
+            val old = r.imagePath ?: return@map r
+            val bytes = archive.images[old]
+            if (bytes == null || !ImageStore.hasImageSignature(bytes)) return@map r.copy(imagePath = null)
+            val fresh = renamed.getOrPut(old) {
+                val name = "${java.util.UUID.randomUUID()}.webp"
+                ImageStore.file(context, name).writeBytes(bytes)
+                name
+            }
+            r.copy(imagePath = fresh)
+        }
+        val result = repo.mergeIn(archive.snapshot.copy(recipes = recipes))
+        // Photos written for recipes that turned out to be duplicates aren't referenced; remove them.
+        val used = repo.snapshot().recipes.mapNotNull { it.imagePath }.toSet()
+        renamed.values.filterNot { it in used }.forEach { ImageStore.file(context, it).delete() }
+        result
     }
 
     suspend fun exportJson(context: Context, repo: Repository): File = withContext(Dispatchers.IO) {
@@ -170,7 +233,9 @@ object BackupManager {
         closeEntry()
     }
 
-    private fun ZipInputStream.readLimited(): ByteArray {
+    private fun ZipInputStream.readLimited(): ByteArray = readCapped(MAX_ENTRY)
+
+    private fun java.io.InputStream.readCapped(max: Int): ByteArray {
         val out = ByteArrayOutputStream()
         val buf = ByteArray(16 * 1024)
         var total = 0
@@ -178,7 +243,7 @@ object BackupManager {
             val n = read(buf)
             if (n < 0) break
             total += n
-            if (total > MAX_ENTRY) throw IllegalArgumentException("The backup contains a file that is too large.")
+            if (total > max) throw IllegalArgumentException("That file is too large.")
             out.write(buf, 0, n)
         }
         return out.toByteArray()

@@ -2,6 +2,8 @@ package com.instaprep.app.data
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.instaprep.app.domain.MergeResult
+import com.instaprep.app.domain.MergeRules
 import com.instaprep.app.importer.ImageStore
 import kotlinx.coroutines.flow.Flow
 
@@ -98,6 +100,58 @@ class Repository(private val context: Context) {
             grocery.insertExtras(snapshot.groceryExtras)
         }
         settings.seeded = true
+    }
+
+    /**
+     * Adds another file's recipes, meals and people to the current data without changing or deleting
+     * anything (see [MergeRules]). Runs in one transaction: it either all lands or none of it does.
+     */
+    suspend fun mergeIn(incoming: Snapshot): MergeResult = db.withTransaction {
+        val existingRecipes = recipes.allOnce().toMutableList()
+        val idMap = mutableMapOf<Long, Long>()
+        var added = 0
+        var matched = 0
+        for (r in incoming.recipes) {
+            val match = MergeRules.findMatch(r, existingRecipes)
+            if (match != null) {
+                idMap[r.id] = match.id
+                matched++
+            } else {
+                val newId = recipes.upsert(r.copy(id = 0, updatedAt = System.currentTimeMillis()))
+                idMap[r.id] = newId
+                existingRecipes += r.copy(id = newId)
+                added++
+            }
+        }
+
+        val planned = plan.allOnce().map { MergeRules.mealKey(it) }.toMutableSet()
+        var mealsAdded = 0
+        var mealsSkipped = 0
+        for (e in incoming.plan) {
+            val localId = idMap[e.recipeId]
+            if (localId == null) {
+                mealsSkipped++
+                continue
+            }
+            val entry = e.copy(id = 0, recipeId = localId)
+            if (!planned.add(MergeRules.mealKey(entry))) {
+                mealsSkipped++
+                continue
+            }
+            plan.upsert(entry)
+            mealsAdded++
+        }
+
+        val people = household.allOnce()
+        var peopleAdded = 0
+        for (m in incoming.members) {
+            if (MergeRules.isNewMember(m, people)) {
+                household.upsert(m.copy(id = 0))
+                peopleAdded++
+            }
+        }
+        settings.seeded = true
+        MergeResult(added, matched, mealsAdded, mealsSkipped, peopleAdded)
     }
 
     /** Flushes the write-ahead log so the database file on disk is complete (for backups). */
