@@ -15,10 +15,6 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        // USDA FoodData Central key, from the USDA_API_KEY build secret only (never committed).
-        // Letters and digits only, so it can't break out of the generated Java string.
-        val usdaKey = (System.getenv("USDA_API_KEY") ?: "").filter { it.isLetterOrDigit() }
-        buildConfigField("String", "USDA_API_KEY", "\"$usdaKey\"")
         applicationId = "com.instaprep.app" // never change: Android treats a new ID as a different app
         minSdk = 26
         targetSdk = 34

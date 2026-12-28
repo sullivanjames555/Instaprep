@@ -44,10 +44,9 @@ Kotlin, Jetpack Compose (Material 3), Room (SQLite), Jsoup, Google ML Kit text r
 
 ## Optional: USDA food search key
 
-Packaged-food search and barcode lookup also use USDA FoodData Central's branded foods when the build has a key.
-Get a free key at https://api.data.gov/signup, then add it as a repository secret named `USDA_API_KEY`
-(Settings → Secrets and variables → Actions). Never commit the key. Without it, the app uses the built-in food list
-and Open Food Facts.
+Packaged-food search and barcode lookup also use USDA FoodData Central's branded foods when you enter a free
+api.data.gov key in the app (More → USDA food search). The key stays on the phone: it isn't in this repo, the APK
+or InstaPrep backup files. Without it, the app uses the built-in food list and Open Food Facts.
 
 ## Food data credits
 

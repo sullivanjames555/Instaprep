@@ -41,6 +41,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import kotlinx.coroutines.launch
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Search
 import com.instaprep.app.reminders.Reminders
 import com.instaprep.app.BuildConfig
 import com.instaprep.app.data.ThemeMode
@@ -95,6 +103,17 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, 
                     },
                     onClick = { if (!vm.photosRunning) vm.fillMissingPhotos(retryAll = true) },
                 )
+            }
+            item {
+                var editKey by remember { mutableStateOf(false) }
+                NavRow(
+                    icon = Icons.Filled.Search,
+                    title = "USDA food search",
+                    subtitle = if (vm.hasUsdaKey) "Key saved on this phone. Brand-name foods and barcodes include USDA's database"
+                    else "Optional: add your free api.data.gov key to also search USDA's brand-name foods",
+                    onClick = { editKey = true },
+                )
+                if (editKey) UsdaKeyDialog(vm, onDismiss = { editKey = false })
             }
             item {
                 val context = androidx.compose.ui.platform.LocalContext.current
@@ -182,4 +201,58 @@ private fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: 
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }
+}
+
+/** Paste, test or remove the api.data.gov key. It's stored only on this phone. */
+@Composable
+private fun UsdaKeyDialog(vm: AppViewModel, onDismiss: () -> Unit) {
+    var key by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("USDA food search") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Paste your api.data.gov key to add USDA's brand-name foods to packaged-food search and barcode " +
+                        "lookups. It's saved only on this phone and isn't included in backup or export files.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(onClick = { uri.openUri("https://api.data.gov/signup") }) { Text("Get a free key") }
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it.take(100); status = null },
+                    label = { Text(if (vm.hasUsdaKey) "Replace key" else "API key") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (vm.hasUsdaKey) {
+                    TextButton(onClick = { vm.setUsdaKey(""); status = "Key removed." }) { Text("Remove saved key") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && key.isNotBlank(),
+                onClick = {
+                    vm.setUsdaKey(key)
+                    busy = true
+                    scope.launch {
+                        status = vm.testUsdaKey().fold(
+                            { "Saved. Test search worked ($it results)." },
+                            { "Saved, but the test search failed. Check the key and your connection." },
+                        )
+                        key = ""
+                        busy = false
+                    }
+                },
+            ) { Text(if (busy) "Testing…" else "Save and test") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }

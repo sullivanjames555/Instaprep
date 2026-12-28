@@ -26,6 +26,14 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_STARTER_PACK, if (seeded) 1 else 0)
         set(value) = prefs.edit().putInt(KEY_STARTER_PACK, value).apply()
 
+    /**
+     * Your api.data.gov key for USDA food search. Kept only on the phone: it isn't part of
+     * [toJson], so it never goes into InstaPrep backup or export files.
+     */
+    var usdaApiKey: String
+        get() = prefs.getString(KEY_USDA, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_USDA, value).apply()
+
     /** Whose meals the eaten check-offs are for (household member id; 0 = "Me" with no household). */
     var trackedMember: Long
         get() = prefs.getLong(KEY_TRACKED_MEMBER, -1L)
@@ -68,6 +76,7 @@ class Settings(context: Context) {
         const val KEY_PHOTOS_SHRUNK = "photos_shrunk"
         const val KEY_PACK_PENDING = "pack_pending"
         const val KEY_TRACKED_MEMBER = "tracked_member"
+        const val KEY_USDA = "usda_api_key"
         const val KEY_SERVING_SIZES = "serving_sizes_filled"
     }
 }

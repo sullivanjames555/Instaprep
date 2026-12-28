@@ -11,18 +11,27 @@ import java.net.URLEncoder
 
 /**
  * USDA FoodData Central online search, mainly for brand-name (Branded) foods and barcodes.
- * Needs an api.data.gov key, which comes from the USDA_API_KEY build secret; without it this
- * is switched off and the app uses the built-in list and Open Food Facts.
+ * Needs a free api.data.gov key, which you enter in the app (More → USDA food search); it's kept
+ * only on the phone. Without it this is switched off and the app uses the built-in list and
+ * Open Food Facts.
  */
 object UsdaOnline {
     private const val HOST = "https://api.nal.usda.gov/fdc/v1"
-    val enabled: Boolean get() = BuildConfig.USDA_API_KEY.isNotBlank()
+
+    /** Set from Settings at start-up and whenever you change it. */
+    @Volatile
+    var apiKey: String = ""
+
+    val enabled: Boolean get() = apiKey.isNotBlank()
+
+    /** Keys from api.data.gov are letters and digits; anything else is stripped so it can't alter the URL. */
+    fun cleanKey(raw: String): String = raw.trim().filter { it.isLetterOrDigit() }.take(80)
 
     suspend fun search(query: String, brandedOnly: Boolean = true): List<FoodHit> = withContext(Dispatchers.IO) {
         if (!enabled) return@withContext emptyList()
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val types = if (brandedOnly) "Branded" else "Branded,Foundation,SR%20Legacy"
-        val root = get("$HOST/foods/search?query=$q&dataType=$types&pageSize=25&api_key=${BuildConfig.USDA_API_KEY}")
+        val root = get("$HOST/foods/search?query=$q&dataType=$types&pageSize=25&api_key=$apiKey")
         val foods = root.optJSONArray("foods") ?: return@withContext emptyList()
         (0 until foods.length()).mapNotNull { hit(foods.getJSONObject(it)) }
     }

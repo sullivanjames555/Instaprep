@@ -355,6 +355,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Simple foods ----------
+    /** Whether a USDA key is saved (the key itself stays in Settings, on the phone only). */
+    var hasUsdaKey by mutableStateOf(repo.settings.usdaApiKey.isNotBlank().also { if (it) UsdaOnline.apiKey = repo.settings.usdaApiKey })
+        private set
+
+    /** Saves (or, with a blank value, removes) your api.data.gov key for USDA food search. */
+    fun setUsdaKey(raw: String) {
+        val key = UsdaOnline.cleanKey(raw)
+        repo.settings.usdaApiKey = key
+        UsdaOnline.apiKey = key
+        hasUsdaKey = key.isNotBlank()
+    }
+
+    /** Checks a key with one small USDA search. */
+    suspend fun testUsdaKey(): Result<Int> = runCatching { UsdaOnline.search("apple").size }
     /** Your saved foods matching [query], then common foods from the built-in USDA list. */
     suspend fun searchFoods(query: String): Pair<List<RecipeEntity>, List<FoodHit>> {
         val q = query.trim()
