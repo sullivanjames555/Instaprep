@@ -123,6 +123,14 @@ fun ImportScreen(
         if (ok && uri != null) scope.launch { runPhoto(uri) }
     }
 
+    // A photo or screenshot shared into InstaPrep: read the recipe text from it.
+    LaunchedEffect(vm.sharedImage) {
+        val image = vm.sharedImage ?: return@LaunchedEffect
+        vm.sharedImage = null
+        mode = 2
+        runPhoto(image)
+    }
+
     // A link or recipe text shared into InstaPrep from another app.
     LaunchedEffect(vm.sharedText) {
         val shared = vm.sharedText ?: return@LaunchedEffect

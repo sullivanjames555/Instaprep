@@ -75,6 +75,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.domain.FoodRecipes
+import com.instaprep.app.domain.FoodInfo
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.toShareText
@@ -242,9 +244,33 @@ fun RecipeDetailScreen(
                 RatingRow(r.rating) { vm.setRating(r, it) }
                 Spacer(Modifier.height(16.dp))
                 NutritionCard(r)
+                if (r.isFood) {
+                    FoodInfo.fromJson(r.foodInfo)?.let { info ->
+                        if (info.portions.size > 1) {
+                            Spacer(Modifier.height(14.dp))
+                            Text("Count one serving as", style = MaterialTheme.typography.titleSmall)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                info.portions.forEachIndexed { i, p ->
+                                    FilterChip(
+                                        selected = i == info.portionIndex,
+                                        onClick = { vm.setFoodPortion(r, i) },
+                                        label = { Text(FoodRecipes.portionText(p)) },
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Nutrition from ${info.sourceLabel}" + (info.brand?.let { " · $it" } ?: "") +
+                                if (info.source == FoodInfo.SOURCE_OFF) ". Community-entered; check it against the label." else ".",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
-            if (r.ingredients.isNotEmpty()) {
+            if (r.ingredients.isNotEmpty() && !r.isFood) {
                 item {
                     Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

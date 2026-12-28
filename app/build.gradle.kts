@@ -15,11 +15,15 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // USDA FoodData Central key, from the USDA_API_KEY build secret only (never committed).
+        // Letters and digits only, so it can't break out of the generated Java string.
+        val usdaKey = (System.getenv("USDA_API_KEY") ?: "").filter { it.isLetterOrDigit() }
+        buildConfigField("String", "USDA_API_KEY", "\"$usdaKey\"")
         applicationId = "com.instaprep.app" // never change: Android treats a new ID as a different app
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.2.6"
+        versionCode = 9
+        versionName = "0.2.7"
     }
 
     signingConfigs {
@@ -101,6 +105,8 @@ dependencies {
     // On-device text recognition for recipe photos (free, works offline)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    // Barcode scanning through Google Play services: no camera permission, tiny download.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

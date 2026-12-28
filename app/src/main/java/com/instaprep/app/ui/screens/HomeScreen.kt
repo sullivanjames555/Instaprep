@@ -67,6 +67,7 @@ fun HomeScreen(
     onGoPlan: () -> Unit,
     onGoShop: () -> Unit,
     onImport: () -> Unit,
+    onLogFood: () -> Unit,
 ) {
     val recipes by vm.recipes.collectAsState()
     val upcoming by vm.upcomingEntries.collectAsState()
@@ -97,8 +98,8 @@ fun HomeScreen(
     val avgProtein = if (perDay.isEmpty()) null else perDay.sumOf { it.second } / perDay.size
 
     // What to cook in the next 7 days, grouped by recipe
-    val cookAhead = upcoming.groupBy { it.recipeId }.mapNotNull { (id, list) ->
-        val r = byId[id] ?: return@mapNotNull null
+    val cookAhead = upcoming.filterNot { it.unplanned }.groupBy { it.recipeId }.mapNotNull { (id, list) ->
+        val r = byId[id]?.takeUnless { it.isFood } ?: return@mapNotNull null
         Triple(r, list.map { Weeks.dayShort(Weeks.parse(it.date)) }.distinct(), list.sumOf { it.servings })
     }.sortedBy { (r, _, _) -> upcoming.indexOfFirst { it.recipeId == r.id } }
 
@@ -207,6 +208,11 @@ fun HomeScreen(
                                     }
                                 }
                             }
+                        }
+                        FilledTonalButton(onClick = onLogFood) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Log something ${if (who.id == 0L) "you" else who.name} ate")
                         }
                         if (todays.isNotEmpty()) {
                             IntakeSummary(intake, who, onDark = true, modifier = Modifier.padding(top = 4.dp))

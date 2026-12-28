@@ -198,10 +198,10 @@ object BackupManager {
         val file = File(exportDir(context), "InstaPrep-csv-${stamp()}.zip")
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.putText("recipes.csv", Csv.table(
-                listOf("id", "title", "category", "favorite", "rating", "servings", "serving_size", "prep_minutes", "cook_minutes", "calories",
+                listOf("id", "title", "type", "category", "favorite", "rating", "servings", "serving_size", "prep_minutes", "cook_minutes", "calories",
                     "protein_g", "carbs_g", "fat_g", "tags", "source_url", "ingredients", "steps", "notes"),
                 s.recipes.map { r ->
-                    listOf(r.id, r.title, r.categoryOrDefault, r.favorite, r.rating, r.servings, r.servingSize, r.prepMinutes, r.cookMinutes, r.calories,
+                    listOf(r.id, r.title, if (r.isFood) "food" else "recipe", r.categoryOrDefault, r.favorite, r.rating, r.servings, r.servingSize, r.prepMinutes, r.cookMinutes, r.calories,
                         r.protein, r.carbs, r.fat, r.tags, r.sourceUrl, r.ingredients.joinToString(" | "),
                         r.steps.joinToString(" | "), r.notes)
                 },
@@ -327,6 +327,7 @@ object JsonMapping {
         .put("imageSourceUrl", r.imageSourceUrl ?: JSONObject.NULL).put("favorite", r.favorite)
         .put("rating", r.rating ?: JSONObject.NULL)
         .put("servingSize", r.servingSize ?: JSONObject.NULL)
+        .put("kind", r.kind ?: JSONObject.NULL).put("foodInfo", r.foodInfo ?: JSONObject.NULL)
         .put("category", r.category ?: JSONObject.NULL).put("tags", r.tags ?: JSONObject.NULL).put("updatedAt", r.updatedAt)
 
     private fun recipeFrom(o: JSONObject): RecipeEntity {
@@ -345,6 +346,8 @@ object JsonMapping {
             imageSourceUrl = o.optNullableString("imageSourceUrl"), favorite = o.optBoolean("favorite"),
             rating = o.optNullableInt("rating")?.coerceIn(1, 10),
             servingSize = o.optNullableString("servingSize")?.take(120),
+            kind = o.optNullableString("kind")?.takeIf { it == "food" },
+            foodInfo = o.optNullableString("foodInfo")?.take(20_000),
             category = o.optNullableString("category"), tags = o.optNullableString("tags"),
             updatedAt = o.optLong("updatedAt", 0L),
         )
@@ -352,10 +355,12 @@ object JsonMapping {
 
     private fun plan(p: PlanEntryEntity) = JSONObject().put("id", p.id).put("date", p.date).put("slot", p.slot)
         .put("recipeId", p.recipeId).put("servings", p.servings).put("locked", p.locked).put("position", p.position)
+        .put("unplanned", p.unplanned)
 
     private fun planFrom(o: JSONObject) = PlanEntryEntity(
         id = o.optLong("id"), date = o.getString("date"), slot = o.getString("slot"), recipeId = o.getLong("recipeId"),
         servings = o.optInt("servings", 1), locked = o.optBoolean("locked"), position = o.optInt("position"),
+        unplanned = o.optBoolean("unplanned"),
     )
 
     private fun member(m: HouseholdMemberEntity) = JSONObject().put("id", m.id).put("name", m.name).put("portion", m.portion)

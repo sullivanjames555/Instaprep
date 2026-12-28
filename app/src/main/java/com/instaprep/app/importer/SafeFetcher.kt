@@ -32,7 +32,13 @@ object SafeFetcher {
 
     private const val MAX_REDIRECTS = 5
 
-    fun fetch(url: String, maxBytes: Int, accept: String, isAllowedType: (String) -> Boolean): Response {
+    fun fetch(
+        url: String,
+        maxBytes: Int,
+        accept: String,
+        isAllowedType: (String) -> Boolean,
+        userAgent: String = USER_AGENT,
+    ): Response {
         var current = toUrl(url)
         for (hop in 0..MAX_REDIRECTS) {
             checkAddress(current)
@@ -41,7 +47,7 @@ object SafeFetcher {
                 connectTimeout = 10_000
                 readTimeout = 20_000
                 useCaches = false
-                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("User-Agent", userAgent)
                 setRequestProperty("Accept", accept)
                 setRequestProperty("Accept-Language", "en-US,en;q=0.8")
             }

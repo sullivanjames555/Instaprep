@@ -414,3 +414,65 @@ class SnackSuggestTest {
         assertTrue(com.instaprep.app.domain.SnackSuggest.suggest(recipes, 40.0, emptySet()).isEmpty())
     }
 }
+
+class FoodsTest {
+    private val apple = com.instaprep.app.domain.FoodInfo(
+        source = com.instaprep.app.domain.FoodInfo.SOURCE_USDA,
+        ref = "171688",
+        per100g = com.instaprep.app.domain.Nutrients(52.0, 0.26, 13.81, 0.17, 2.4, 10.39),
+        portions = listOf(
+            com.instaprep.app.domain.Portion("1 cup slices", 109.0),
+            com.instaprep.app.domain.Portion("1 medium (3\" dia)", 182.0),
+            com.instaprep.app.domain.Portion("100 g", 100.0),
+        ),
+        portionIndex = 1,
+    )
+
+    @Test
+    fun nutritionScalesWithPortion() {
+        assertEquals(94.64, apple.nutrientsFor()!!.calories!!, 0.01)
+        assertEquals(52.0, apple.nutrientsFor(apple.portions[2])!!.calories!!, 0.01)
+    }
+
+    @Test
+    fun jsonRoundTrip() {
+        val back = com.instaprep.app.domain.FoodInfo.fromJson(apple.toJson())!!
+        assertEquals(apple, back)
+    }
+
+    @Test
+    fun foodRecipeIsGroceryFriendly() {
+        val r = com.instaprep.app.domain.FoodRecipes.toRecipe("Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)", apple)
+        assertEquals("Apples, raw, with skin", r.title)
+        assertTrue(r.isFood)
+        assertEquals(1, r.servings)
+        assertEquals(listOf("1 medium apple"), r.ingredients)
+        assertEquals(95, Math.round(r.calories!!).toInt())
+        assertEquals("1 medium (3\" dia) (182 g)", r.servingSize)
+        assertEquals("Snack", r.category)
+        // Lands on the grocery list as apples, counted.
+        val lines = GroceryBuilder.build(listOf(PlannedMeal(r.title, r.servings, 3, r.ingredients))).flatMap { it.lines }
+        assertTrue(lines.toString(), lines.any { it.name.lowercase().contains("apple") })
+    }
+
+    @Test
+    fun defaultPortionPrefersMedium() {
+        assertEquals(1, com.instaprep.app.importer.FoodDatabase.defaultPortion(apple.portions))
+        val yogurt = listOf(com.instaprep.app.domain.Portion("1 cup", 245.0), com.instaprep.app.domain.Portion("1 container", 170.0))
+        assertEquals(1, com.instaprep.app.importer.FoodDatabase.defaultPortion(yogurt))
+    }
+
+    @Test
+    fun openFoodFactsProductParses() {
+        val json = org.json.JSONObject(
+            """{"code":"0123456789012","product_name":"Triple Zero Greek Yogurt","brands":"Oikos, Danone",
+               "serving_size":"1 container (150 g)","serving_quantity":150,
+               "nutriments":{"energy-kcal_100g":60,"proteins_100g":10,"carbohydrates_100g":4.7,"fat_100g":0}}""",
+        )
+        val hit = com.instaprep.app.importer.OpenFoodFacts.hit(json)!!
+        assertEquals("Triple Zero Greek Yogurt", hit.name)
+        assertEquals("Oikos", hit.info.brand)
+        assertEquals(90.0, hit.perPortion!!.calories!!, 0.01)
+        assertEquals(15.0, hit.perPortion!!.protein!!, 0.01)
+    }
+}

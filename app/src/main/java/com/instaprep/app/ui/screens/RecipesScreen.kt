@@ -70,8 +70,10 @@ private const val ALL = "All"
 private const val FAVORITES = "Favorites"
 
 @Composable
-fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -> Unit) {
-    val recipes by vm.recipes.collectAsState()
+fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -> Unit, onAddFood: () -> Unit) {
+    val everything by vm.recipes.collectAsState()
+    var showFoods by rememberSaveable { mutableStateOf(false) }
+    val recipes = remember(everything, showFoods) { everything.filter { it.isFood == showFoods } }
     val members by vm.members.collectAsState()
     // Short badge per recipe: allergy beats dislike.
     val badges = remember(recipes, members) {
@@ -116,9 +118,9 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = onImport,
+                onClick = if (showFoods) onAddFood else onImport,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Add recipe") },
+                text = { Text(if (showFoods) "Add food" else "Add recipe") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
@@ -134,8 +136,18 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EyebrowText("Recipe library")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !showFoods, onClick = { showFoods = false; filter = ALL },
+                            label = { Text("Recipes (${everything.count { !it.isFood }})") },
+                        )
+                        FilterChip(
+                            selected = showFoods, onClick = { showFoods = true; filter = ALL },
+                            label = { Text("Foods (${everything.count { it.isFood }})") },
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${recipes.size} recipes", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        Text("${recipes.size} ${if (showFoods) "foods" else "recipes"}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                         Box {
                             TextButton(onClick = { sortMenu = true }) {
                                 Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -183,8 +195,12 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
             if (shown.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyState(
-                        title = if (recipes.isEmpty()) "No recipes yet" else "No matches",
-                        body = if (recipes.isEmpty()) "Import a recipe from a link, pasted text or a photo." else "Try another search or filter.",
+                        title = if (recipes.isEmpty()) (if (showFoods) "No foods yet" else "No recipes yet") else "No matches",
+                        body = when {
+                            recipes.isNotEmpty() -> "Try another search or filter."
+                            showFoods -> "Add simple foods like an apple or a yogurt cup: search about 7,400 common foods, packaged brands, or scan a barcode."
+                            else -> "Import a recipe from a link, pasted text or a photo."
+                        },
                     )
                 }
             }

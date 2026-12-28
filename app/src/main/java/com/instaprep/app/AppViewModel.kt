@@ -25,6 +25,12 @@ import com.instaprep.app.domain.PlannedMeal
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.importer.BulkImporter
 import com.instaprep.app.importer.ImageStore
+import com.instaprep.app.importer.OpenFoodFacts
+import com.instaprep.app.importer.UsdaOnline
+import com.instaprep.app.importer.FoodHit
+import com.instaprep.app.importer.FoodDatabase
+import com.instaprep.app.domain.FoodRecipes
+import com.instaprep.app.domain.FoodInfo
 import com.instaprep.app.importer.OcrHelper
 import com.instaprep.app.importer.PhotoFetcher
 import com.instaprep.app.importer.RecipeParser
@@ -95,6 +101,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Text or a link shared into the app from another app (for example Chrome). */
     var sharedText by mutableStateOf<String?>(null)
+
+    /** A recipe photo or screenshot shared into InstaPrep; the import screen reads its text. */
+    var sharedImage by mutableStateOf<Uri?>(null)
 
     // ---------- Built-in link packs and "Add several links" ----------
     /** Progress or result of adding the built-in high-protein pack, shown in More. */
@@ -345,6 +354,76 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) { repo.swapPlanEntry(entry, recipe.id) }
     }
 
+    // ---------- Simple foods ----------
+    /** Your saved foods matching [query], then common foods from the built-in USDA list. */
+    suspend fun searchFoods(query: String): Pair<List<RecipeEntity>, List<FoodHit>> {
+        val q = query.trim()
+        val mine = recipes.value.filter { it.isFood && (q.isEmpty() || it.title.contains(q, ignoreCase = true)) }
+            .sortedWith(compareByDescending<RecipeEntity> { it.favorite }.thenBy { it.title.lowercase() })
+        val common = if (q.length < 2) emptyList() else FoodDatabase.search(getApplication(), q)
+        return mine to common
+    }
+
+    /**
+     * Packaged foods: USDA's branded foods first (when the build has a USDA key), then Open Food
+     * Facts. Either source failing doesn't hide the other's results.
+     */
+    suspend fun searchPackaged(query: String): Result<List<FoodHit>> {
+        val usda = runCatching { UsdaOnline.search(query) }
+        val off = runCatching { OpenFoodFacts.search(query) }
+        if (usda.isFailure && off.isFailure) return Result.failure(off.exceptionOrNull()!!)
+        return Result.success(usda.getOrDefault(emptyList()) + off.getOrDefault(emptyList()))
+    }
+
+    /** Barcode: USDA branded foods first, then Open Food Facts. Null if neither has it. */
+    suspend fun lookupBarcode(code: String): Result<FoodHit?> {
+        val usda = runCatching { UsdaOnline.byBarcode(code) }
+        usda.getOrNull()?.let { return Result.success(it) }
+        val off = runCatching { OpenFoodFacts.byBarcode(code) }
+        if (usda.isFailure && off.isFailure) return Result.failure(off.exceptionOrNull()!!)
+        return Result.success(off.getOrNull())
+    }
+
+    /**
+     * Saves a food to your foods (or updates the one you already have from the same source item)
+     * and returns its id. [name] and [category] are what you chose on the food sheet.
+     */
+    suspend fun saveFood(name: String, info: FoodInfo, category: String): Long = withContext(Dispatchers.IO) {
+        val existing = info.ref?.let { ref ->
+            repo.snapshot().recipes.firstOrNull { r -> r.isFood && FoodInfo.fromJson(r.foodInfo)?.let { it.source == info.source && it.ref == ref } == true }
+        }
+        repo.saveRecipe(FoodRecipes.toRecipe(name, info, category, existing))
+    }
+
+    /** Changes which portion a saved food counts as (e.g. 1 medium apple instead of 1 cup slices). */
+    fun setFoodPortion(recipe: RecipeEntity, index: Int) {
+        val info = FoodInfo.fromJson(recipe.foodInfo) ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.recipeOnce(recipe.id) ?: return@launch
+            repo.saveRecipe(FoodRecipes.toRecipe(current.title, info.copy(portionIndex = index), current.category, current))
+        }
+    }
+
+    /**
+     * "I just ate this": adds it to today's plan as an unplanned item (kept off the grocery list)
+     * and checks it off for the person being tracked.
+     */
+    fun logEaten(recipeId: Long, slot: Slot, servings: Double) {
+        val who = tracked.value
+        viewModelScope.launch(Dispatchers.IO) {
+            val id = repo.savePlanEntry(
+                PlanEntryEntity(
+                    date = Weeks.iso(LocalDate.now()),
+                    slot = slot.name,
+                    recipeId = recipeId,
+                    servings = kotlin.math.ceil(servings).toInt().coerceAtLeast(1),
+                    unplanned = true,
+                ),
+            )
+            repo.setEaten(id, who.id, servings)
+        }
+    }
+
     // ---------- Eaten check-offs ----------
     val eaten: StateFlow<List<EatenEntity>> =
         repo.eaten().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -392,7 +471,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.groceryExtras(iso),
         ) { entries, recipeList, checks, extras ->
             val byId = recipeList.associateBy { it.id }
-            val meals = entries.mapNotNull { e ->
+            val meals = entries.filterNot { it.unplanned }.mapNotNull { e ->
                 val r = byId[e.recipeId] ?: return@mapNotNull null
                 PlannedMeal(r.title, r.servings, e.servings, r.ingredients)
             }

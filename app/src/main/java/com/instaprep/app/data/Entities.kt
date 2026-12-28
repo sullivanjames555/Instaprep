@@ -60,7 +60,12 @@ data class RecipeEntity(
     val rating: Int? = null,
     // v5: what one serving is, as the source states it ("1½ cups", "4 meatballs with sauce").
     val servingSize: String? = null,
+    // v6: "food" for simple foods (an apple, a yogurt cup); null for recipes. foodInfo holds the
+    // food's source, nutrition per 100 g and portion choices as JSON (see FoodInfo).
+    val kind: String? = null,
+    val foodInfo: String? = null,
 ) {
+    val isFood: Boolean get() = kind == "food"
     val categoryOrDefault: String get() = category ?: Categories.DINNER
 
     /** The serving size, or, when the source doesn't give one, the share of the recipe. */
@@ -80,6 +85,8 @@ data class PlanEntryEntity(
     val servings: Int,
     val locked: Boolean = false,
     val position: Int = 0,
+    /** v6: logged after the fact ("I just had an apple"), so it isn't put on the grocery list. */
+    @ColumnInfo(defaultValue = "0") val unplanned: Boolean = false,
 )
 
 /** A person in the household. [portion] scales servings: 1.0 adult, 0.5 child. */

@@ -2,6 +2,8 @@ package com.instaprep.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
+import android.os.Build
 import com.instaprep.app.reminders.Reminders
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -45,9 +47,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShare(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND) {
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-            if (!text.isNullOrBlank()) vm.sharedText = text
+        if (intent?.action != Intent.ACTION_SEND) return
+        if (intent.type?.startsWith("image/") == true) {
+            // A photo or screenshot of a recipe shared from the gallery or browser: read its text.
+            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            if (uri != null) vm.sharedImage = uri
+            return
         }
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+        if (!text.isNullOrBlank()) vm.sharedText = text
     }
 }

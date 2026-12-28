@@ -41,3 +41,16 @@ Open the folder in Android Studio and run the `app` configuration, or run `gradl
 
 ## Tech
 Kotlin, Jetpack Compose (Material 3), Room (SQLite), Jsoup, Google ML Kit text recognition. Min Android 8.0 (API 26).
+
+## Optional: USDA food search key
+
+Packaged-food search and barcode lookup also use USDA FoodData Central's branded foods when the build has a key.
+Get a free key at https://api.data.gov/signup, then add it as a repository secret named `USDA_API_KEY`
+(Settings → Secrets and variables → Actions). Never commit the key. Without it, the app uses the built-in food list
+and Open Food Facts.
+
+## Food data credits
+
+- Built-in common foods: USDA, Agricultural Research Service. FoodData Central, SR Legacy (2018). Public domain (CC0).
+  Rebuilt by `tools/build_foods.py` through the "Build food database" workflow.
+- Packaged foods: Open Food Facts (openfoodfacts.org), data under the Open Database License. Shown with its source.

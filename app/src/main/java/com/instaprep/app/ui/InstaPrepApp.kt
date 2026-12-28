@@ -36,6 +36,7 @@ import androidx.navigation.navArgument
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.ui.screens.BackupScreen
 import com.instaprep.app.ui.screens.EditRecipeScreen
+import com.instaprep.app.ui.screens.FoodSearchScreen
 import com.instaprep.app.ui.screens.HomeScreen
 import com.instaprep.app.ui.screens.HouseholdScreen
 import com.instaprep.app.ui.screens.ImportScreen
@@ -70,8 +71,8 @@ fun InstaPrepApp(vm: AppViewModel) {
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
 
-    LaunchedEffect(vm.sharedText) {
-        if (vm.sharedText != null) nav.navigate("import") { launchSingleTop = true }
+    LaunchedEffect(vm.sharedText, vm.sharedImage) {
+        if (vm.sharedText != null || vm.sharedImage != null) nav.navigate("import") { launchSingleTop = true }
     }
 
     Scaffold(
@@ -112,13 +113,17 @@ fun InstaPrepApp(vm: AppViewModel) {
                     vm = vm,
                     onOpenRecipe = openRecipe,
                     onGoPlan = { nav.goTab("plan") },
+                    onLogFood = { nav.navigate("foods?log=true") },
                     onGoShop = { nav.goTab("shop") },
                     onImport = { nav.navigate("import") },
                 )
             }
             composable("plan") { PlanScreen(vm = vm, onOpenRecipe = openRecipe) }
             composable("recipes") {
-                RecipesScreen(vm = vm, onOpenRecipe = openRecipe, onImport = { nav.navigate("import") })
+                RecipesScreen(
+                    vm = vm, onOpenRecipe = openRecipe, onImport = { nav.navigate("import") },
+                    onAddFood = { nav.navigate("foods?log=false") },
+                )
             }
             composable("shop") { ShopScreen(vm = vm, onGoPlan = { nav.goTab("plan") }) }
             composable("more") {
@@ -132,6 +137,17 @@ fun InstaPrepApp(vm: AppViewModel) {
             composable("household") { HouseholdScreen(vm = vm, onBack = { nav.popBackStack() }) }
             composable("backup") { BackupScreen(vm = vm, onBack = { nav.popBackStack() }) }
             composable("reminders") { RemindersScreen(onBack = { nav.popBackStack() }) }
+            composable(
+                "foods?log={log}",
+                arguments = listOf(navArgument("log") { type = NavType.BoolType; defaultValue = false }),
+            ) { entry ->
+                FoodSearchScreen(
+                    vm = vm,
+                    logMode = entry.arguments?.getBoolean("log") ?: false,
+                    onBack = { nav.popBackStack() },
+                    onOpenFood = openRecipe,
+                )
+            }
             composable(
                 route = "recipe/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.LongType }),

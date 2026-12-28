@@ -2,6 +2,22 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.7 (versionCode 9) — 2026-12-28
+
+### Added
+- **Simple foods** (an apple, string cheese, a yogurt cup, a protein bar) with their own **Foods** list on the Recipes tab. Foods can be planned as snacks or alongside a meal, checked off, tallied and suggested like recipes, and they go on the grocery list.
+- **Food lookup**:
+  - About 7,400 common foods built in from USDA FoodData Central (SR Legacy, public domain), searched offline as you type, with USDA's portions (1 medium, 1 cup, 1 oz, 100 g…).
+  - Packaged foods from USDA's branded database (when the build has a USDA key) and Open Food Facts, searched online.
+  - Enter a food by hand from its label.
+- **Barcode scanning** through Google Play services' code scanner (no camera permission). It looks in USDA branded foods first, then Open Food Facts.
+- **Log something you ate** (Home): adds an unplanned item to today, checked off for the person being tracked, and keeps it off the grocery list. Recipes can be logged too, e.g. leftovers.
+- **Share a recipe photo or screenshot into InstaPrep** from the gallery or browser. It opens the photo import and reads the text, like sharing a link already did.
+
+### Data
+- Database version 6: food details on recipes (kind, foodInfo) and an "unplanned" flag on plan entries. Upgrades keep your data.
+- The USDA key comes only from the USDA_API_KEY build secret and is never committed.
+
 ## 0.2.6 (versionCode 8) — 2026-12-28
 
 ### Added
