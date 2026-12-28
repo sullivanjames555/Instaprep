@@ -1,0 +1,144 @@
+package com.instaprep.app.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.instaprep.app.Tracked
+import com.instaprep.app.data.HouseholdMemberEntity
+import com.instaprep.app.domain.DayIntake
+import com.instaprep.app.domain.Intake
+
+/** Round check for "eaten". */
+@Composable
+fun EatenCheck(eaten: Boolean, who: String, onToggle: () -> Unit, tint: Color = MaterialTheme.colorScheme.primary) {
+    IconButton(onClick = onToggle) {
+        Icon(
+            if (eaten) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+            contentDescription = if (eaten) "Eaten by $who. Tap to undo" else "Mark eaten by $who",
+            tint = if (eaten) tint else tint.copy(alpha = 0.6f),
+        )
+    }
+}
+
+/** Picks how much someone ate, in half servings. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ServingsEatenDialog(who: String, current: Double, onPick: (Double) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("How much did $who eat?") },
+        text = {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.5, 1.0, 1.5, 2.0, 2.5, 3.0).forEach { s ->
+                    FilterChip(
+                        selected = current == s,
+                        onClick = { onPick(s) },
+                        label = { Text("${Intake.servingsLabel(s)} serving${if (s > 1.0) "s" else ""}") },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+/** "Tracking: James · Wife": whose check-offs are shown. Hidden with fewer than two people. */
+@Composable
+fun PersonPicker(members: List<HouseholdMemberEntity>, trackedId: Long, onPick: (Long) -> Unit, onDark: Boolean = false) {
+    if (members.size < 2) return
+    val content = if (onDark) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Checking off for", style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.8f))
+        members.forEach { m ->
+            FilterChip(
+                selected = m.id == trackedId,
+                onClick = { onPick(m.id) },
+                label = { Text(m.name) },
+                colors = if (onDark) {
+                    FilterChipDefaults.filterChipColors(
+                        labelColor = content,
+                        selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                } else FilterChipDefaults.filterChipColors(),
+            )
+        }
+    }
+}
+
+/** Calories, protein and carbs eaten so far against the person's targets. */
+@Composable
+fun IntakeSummary(intake: DayIntake, who: Tracked, onDark: Boolean = false, modifier: Modifier = Modifier) {
+    val content = if (onDark) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
+    val track = content.copy(alpha = 0.2f)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Eaten today${if (who.id != 0L) " · ${who.name}" else ""}",
+            style = MaterialTheme.typography.labelLarge,
+            color = content,
+        )
+        Bar("Calories", intake.calories, who.calorieTarget, "", content, track)
+        Bar("Protein", intake.protein, who.proteinTarget, " g", content, track)
+        Bar("Carbs", intake.carbs, who.carbTarget, " g", content, track)
+        val notes = buildList {
+            if (intake.unknown > 0) {
+                add("${intake.unknown} checked-off meal${if (intake.unknown == 1) " has" else "s have"} no nutrition listed, so ${if (intake.unknown == 1) "it isn't" else "they aren't"} counted")
+            }
+            if (intake.stillToEat.isNotEmpty() && intake.plannedRemaining > 0) {
+                add("about ${intake.plannedRemaining.whole()} cal still planned today")
+            }
+        }
+        if (notes.isNotEmpty()) {
+            Text(
+                notes.joinToString("; ").replaceFirstChar { it.uppercase() } + ".",
+                style = MaterialTheme.typography.bodySmall,
+                color = content.copy(alpha = 0.8f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Bar(label: String, value: Double, target: Int?, unit: String, content: Color, track: Color) {
+    Column {
+        Row {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = content, modifier = Modifier.weight(1f))
+            Text(
+                if (target != null) "${value.whole()} of $target$unit" else "${value.whole()}$unit",
+                style = MaterialTheme.typography.bodySmall,
+                color = content,
+            )
+        }
+        if (target != null && target > 0) {
+            LinearProgressIndicator(
+                progress = { (value / target).toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                color = if (value > target * 1.05) MaterialTheme.colorScheme.secondary else content,
+                trackColor = track,
+            )
+        }
+    }
+}

@@ -26,6 +26,16 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_STARTER_PACK, if (seeded) 1 else 0)
         set(value) = prefs.edit().putInt(KEY_STARTER_PACK, value).apply()
 
+    /** Whose meals the eaten check-offs are for (household member id; 0 = "Me" with no household). */
+    var trackedMember: Long
+        get() = prefs.getLong(KEY_TRACKED_MEMBER, -1L)
+        set(value) = prefs.edit().putLong(KEY_TRACKED_MEMBER, value).apply()
+
+    /** True once built-in recipes added before 0.2.5 have their serving sizes filled in. */
+    var servingSizesFilled: Boolean
+        get() = prefs.getBoolean(KEY_SERVING_SIZES, false)
+        set(value) = prefs.edit().putBoolean(KEY_SERVING_SIZES, value).apply()
+
     /** Built-in pack links still to import, stored as "category|url". Retried at each launch. */
     var packPending: Set<String>
         get() = prefs.getStringSet(KEY_PACK_PENDING, emptySet())?.toSet() ?: emptySet()
@@ -57,5 +67,7 @@ class Settings(context: Context) {
         const val KEY_STARTER_PACK = "starter_pack"
         const val KEY_PHOTOS_SHRUNK = "photos_shrunk"
         const val KEY_PACK_PENDING = "pack_pending"
+        const val KEY_TRACKED_MEMBER = "tracked_member"
+        const val KEY_SERVING_SIZES = "serving_sizes_filled"
     }
 }

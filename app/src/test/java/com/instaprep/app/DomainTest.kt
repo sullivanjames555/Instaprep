@@ -320,3 +320,57 @@ class LinkPackTest {
             com.instaprep.app.importer.BulkImporter.extractLinks(text))
     }
 }
+
+class IntakeTest {
+    private val chili = RecipeEntity(id = 1, title = "Chili", calories = 500.0, protein = 40.0, carbs = 50.0, servings = 6)
+    private val bowl = RecipeEntity(id = 2, title = "Bowl", servings = 4) // no nutrition listed
+    private val plan = listOf(
+        PlanEntryEntity(id = 10, date = "2027-01-04", slot = "LUNCH", recipeId = 2, servings = 2),
+        PlanEntryEntity(id = 11, date = "2027-01-04", slot = "DINNER", recipeId = 1, servings = 4),
+        PlanEntryEntity(id = 12, date = "2027-01-05", slot = "DINNER", recipeId = 1, servings = 4),
+    )
+
+    @Test
+    fun talliesOnlyThatPersonsChecksForThatDay() {
+        val eaten = listOf(
+            com.instaprep.app.data.EatenEntity(11, memberId = 1, servings = 1.5),
+            com.instaprep.app.data.EatenEntity(11, memberId = 2, servings = 1.0),
+            com.instaprep.app.data.EatenEntity(12, memberId = 1, servings = 1.0),
+        )
+        val day = com.instaprep.app.domain.Intake.forDay("2027-01-04", 1, 1.0, plan, eaten, mapOf(1L to chili, 2L to bowl))
+        assertEquals(750.0, day.calories, 0.01)
+        assertEquals(60.0, day.protein, 0.01)
+        assertEquals(75.0, day.carbs, 0.01)
+        assertEquals(0, day.unknown)
+        assertEquals(listOf(10L), day.stillToEat.map { it.id })
+    }
+
+    @Test
+    fun countsMealsWithoutNutritionAsUnknown() {
+        val eaten = listOf(com.instaprep.app.data.EatenEntity(10, memberId = 0, servings = 1.0))
+        val day = com.instaprep.app.domain.Intake.forDay("2027-01-04", 0, 1.0, plan, eaten, mapOf(1L to chili, 2L to bowl))
+        assertEquals(0.0, day.calories, 0.01)
+        assertEquals(1, day.unknown)
+        assertEquals(500.0, day.plannedRemaining, 0.01)
+    }
+
+    @Test
+    fun servingLabels() {
+        val i = com.instaprep.app.domain.Intake
+        assertEquals("½", i.servingsLabel(0.5))
+        assertEquals("1", i.servingsLabel(1.0))
+        assertEquals("1½", i.servingsLabel(1.5))
+        assertEquals("1/6 of the recipe (it makes 6 servings)", chili.servingLabel)
+        assertEquals("4 meatballs", chili.copy(servingSize = "4 meatballs").servingLabel)
+    }
+}
+
+class ServingSizeTest {
+    @Test
+    fun takesNutritionServingSizeOrYieldNote() {
+        assertEquals("4 meatballs", RecipeParser.servingSizeFrom("4 meatballs", "6"))
+        assertNull(RecipeParser.servingSizeFrom("1 serving", "6"))
+        assertEquals("1 1/2 cups", RecipeParser.servingSizeFrom(null, "4 servings (1 1/2 cups each)"))
+        assertNull(RecipeParser.servingSizeFrom("", "4"))
+    }
+}

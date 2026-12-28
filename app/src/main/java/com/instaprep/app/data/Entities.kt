@@ -58,8 +58,15 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = System.currentTimeMillis(),
     // v4: your own rating, 1 (didn't like it) to 10 (family favorite); null = not rated yet.
     val rating: Int? = null,
+    // v5: what one serving is, as the source states it ("1½ cups", "4 meatballs with sauce").
+    val servingSize: String? = null,
 ) {
     val categoryOrDefault: String get() = category ?: Categories.DINNER
+
+    /** The serving size, or, when the source doesn't give one, the share of the recipe. */
+    val servingLabel: String
+        get() = servingSize?.takeIf { it.isNotBlank() }
+            ?: if (servings <= 1) "the whole recipe" else "1/$servings of the recipe (it makes $servings servings)"
     val tagList: List<String> get() = tags?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 }
 
@@ -126,3 +133,16 @@ fun RecipeEntity.toShareText(): String = buildString {
     appendLine()
     append("Shared from InstaPrep")
 }
+
+/**
+ * One person's "I ate this" check on a planned meal. [servings] is how much they ate
+ * (their household portion by default), so the day's calories can be tallied.
+ */
+@Entity(tableName = "eaten_log", primaryKeys = ["planEntryId", "memberId"])
+data class EatenEntity(
+    val planEntryId: Long,
+    /** Household member id; 0 when no household is set up ("Me"). */
+    val memberId: Long,
+    val servings: Double,
+    val eatenAt: Long = System.currentTimeMillis(),
+)

@@ -384,6 +384,10 @@ private fun AddToPlanDialog(
 private fun NutritionCard(r: RecipeEntity) {
     if (r.calories == null && r.protein == null && r.carbs == null && r.fat == null) {
         Text(
+            "One serving: ${r.servingLabel}",
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Text(
             "No nutrition info from the source. Tap edit to add it.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -400,6 +404,7 @@ private fun NutritionCard(r: RecipeEntity) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text("Per serving", style = MaterialTheme.typography.labelLarge)
+            Text("One serving: ${r.servingLabel}", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Stat("Calories", r.calories?.let { "${it.whole()}" })

@@ -16,6 +16,7 @@ data class Snapshot(
     val members: List<HouseholdMemberEntity>,
     val groceryChecks: List<GroceryCheckEntity>,
     val groceryExtras: List<GroceryExtraEntity>,
+    val eaten: List<EatenEntity> = emptyList(),
 )
 
 /**
@@ -29,6 +30,15 @@ class Repository(private val context: Context) {
     private val plan = db.planDao()
     private val household = db.householdDao()
     private val grocery = db.groceryDao()
+    private val eatenLog = db.eatenDao()
+
+    fun allPlan(): Flow<List<PlanEntryEntity>> = plan.all()
+
+    // "Eaten" check-offs
+    fun eaten(): Flow<List<EatenEntity>> = eatenLog.all()
+    suspend fun setEaten(entryId: Long, memberId: Long, servings: Double) =
+        eatenLog.upsert(EatenEntity(entryId, memberId, servings))
+    suspend fun clearEaten(entryId: Long, memberId: Long) = eatenLog.delete(entryId, memberId)
 
     // Recipes
     fun allRecipes(): Flow<List<RecipeEntity>> = recipes.all()
@@ -43,6 +53,7 @@ class Repository(private val context: Context) {
         db.withTransaction {
             plan.deleteForRecipe(recipe.id)
             recipes.delete(recipe)
+            eatenLog.deleteOrphans()
         }
         ImageStore.delete(context, recipe.imagePath)
     }
@@ -73,6 +84,14 @@ class Repository(private val context: Context) {
             }
             settings.starterPack = StarterPack2.VERSION
         }
+        if (!settings.servingSizesFilled) {
+            val sizes = StarterPack2.servingSizes.mapKeys { MergeRules.urlKey(it.key) }
+            recipes.allOnce().forEach { r ->
+                val size = r.sourceUrl?.let { sizes[MergeRules.urlKey(it)] }
+                if (r.servingSize == null && size != null) recipes.upsert(r.copy(servingSize = size))
+            }
+            settings.servingSizesFilled = true
+        }
         if (settings.starterPack < StarterPack3.VERSION) {
             // Link pack: queued here, imported from each page by the app in the background.
             settings.packPending = settings.packPending + StarterPack3.links.map { (url, category) -> "$category|$url" }
@@ -89,7 +108,16 @@ class Repository(private val context: Context) {
     // Calendar
     fun planBetween(start: String, end: String): Flow<List<PlanEntryEntity>> = plan.between(start, end)
     suspend fun savePlanEntry(entry: PlanEntryEntity): Long = plan.upsert(entry)
-    suspend fun deletePlanEntry(entry: PlanEntryEntity) = plan.delete(entry)
+    suspend fun deletePlanEntry(entry: PlanEntryEntity) = db.withTransaction {
+        plan.delete(entry)
+        eatenLog.deleteForEntry(entry.id)
+    }
+
+    /** Puts a different recipe in a planned slot (e.g. a dessert instead of a snack). Clears its eaten checks. */
+    suspend fun swapPlanEntry(entry: PlanEntryEntity, recipeId: Long) = db.withTransaction {
+        plan.update(entry.copy(recipeId = recipeId))
+        eatenLog.deleteForEntry(entry.id)
+    }
 
     // Household
     fun members(): Flow<List<HouseholdMemberEntity>> = household.all()
@@ -112,6 +140,7 @@ class Repository(private val context: Context) {
         members = household.allOnce(),
         groceryChecks = grocery.allChecksOnce(),
         groceryExtras = grocery.allExtrasOnce(),
+        eaten = eatenLog.allOnce(),
     )
 
     /** Replaces all stored data with [snapshot] in one transaction (used by restore). */
@@ -119,6 +148,7 @@ class Repository(private val context: Context) {
         db.withTransaction {
             grocery.deleteAllChecks()
             grocery.deleteAllExtras()
+            eatenLog.deleteAll()
             plan.deleteAll()
             household.deleteAll()
             recipes.deleteAll()
@@ -127,6 +157,8 @@ class Repository(private val context: Context) {
             household.insertAll(snapshot.members)
             grocery.insertChecks(snapshot.groceryChecks)
             grocery.insertExtras(snapshot.groceryExtras)
+            eatenLog.insertAll(snapshot.eaten)
+            eatenLog.deleteOrphans()
         }
         settings.seeded = true
     }

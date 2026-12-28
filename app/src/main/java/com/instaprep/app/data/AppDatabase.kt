@@ -60,6 +60,9 @@ interface RecipeDao {
 
 @Dao
 interface PlanDao {
+    @Query("SELECT * FROM plan_entries ORDER BY date, slot, position, id")
+    fun all(): Flow<List<PlanEntryEntity>>
+
     @Query("SELECT * FROM plan_entries WHERE date >= :start AND date <= :end ORDER BY date, slot, position, id")
     fun between(start: String, end: String): Flow<List<PlanEntryEntity>>
 
@@ -145,6 +148,34 @@ interface GroceryDao {
     suspend fun deleteAllExtras()
 }
 
+@Dao
+interface EatenDao {
+    @Query("SELECT * FROM eaten_log")
+    fun all(): Flow<List<EatenEntity>>
+
+    @Query("SELECT * FROM eaten_log")
+    suspend fun allOnce(): List<EatenEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(e: EatenEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(list: List<EatenEntity>)
+
+    @Query("DELETE FROM eaten_log WHERE planEntryId = :entryId AND memberId = :memberId")
+    suspend fun delete(entryId: Long, memberId: Long)
+
+    @Query("DELETE FROM eaten_log WHERE planEntryId = :entryId")
+    suspend fun deleteForEntry(entryId: Long)
+
+    /** Removes checks whose planned meal no longer exists. */
+    @Query("DELETE FROM eaten_log WHERE planEntryId NOT IN (SELECT id FROM plan_entries)")
+    suspend fun deleteOrphans()
+
+    @Query("DELETE FROM eaten_log")
+    suspend fun deleteAll()
+}
+
 @Database(
     entities = [
         RecipeEntity::class,
@@ -152,6 +183,7 @@ interface GroceryDao {
         HouseholdMemberEntity::class,
         GroceryCheckEntity::class,
         GroceryExtraEntity::class,
+        EatenEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -162,9 +194,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun planDao(): PlanDao
     abstract fun householdDao(): HouseholdDao
     abstract fun groceryDao(): GroceryDao
+    abstract fun eatenDao(): EatenDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "instaprep.db"
 
         /** v0.1 -> v0.2: recipe photos, favorites, categories, tags; calendar, household and grocery tables. */
@@ -213,13 +246,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v0.2.4 -> v0.2.5: serving size per recipe, and the "eaten" check-off log. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recipes` ADD COLUMN `servingSize` TEXT")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `eaten_log` (`planEntryId` INTEGER NOT NULL, `memberId` INTEGER NOT NULL, " +
+                        "`servings` REAL NOT NULL, `eatenAt` INTEGER NOT NULL, PRIMARY KEY(`planEntryId`, `memberId`))",
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

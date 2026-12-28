@@ -36,6 +36,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.ui.components.ServingsEatenDialog
+import com.instaprep.app.ui.components.PersonPicker
+import com.instaprep.app.ui.components.IntakeSummary
+import com.instaprep.app.ui.components.EatenCheck
+import com.instaprep.app.domain.Intake
+import com.instaprep.app.data.PlanEntryEntity
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.foundation.clickable
 import com.instaprep.app.data.Slot
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.ui.components.AppCard
@@ -63,6 +74,12 @@ fun HomeScreen(
     val today = LocalDate.now()
     val todayIso = today.toString()
     val todays = upcoming.filter { it.date == todayIso }
+    val eaten by vm.eaten.collectAsState()
+    val who by vm.tracked.collectAsState()
+    val members by vm.members.collectAsState()
+    val intake = remember(todays, eaten, who, byId) { Intake.forDay(todayIso, who.id, who.portion, todays, eaten, byId) }
+    var swapFor by remember { mutableStateOf<PlanEntryEntity?>(null) }
+    var servingsFor by remember { mutableStateOf<PlanEntryEntity?>(null) }
     val greeting = when (LocalTime.now().hour) {
         in 5..11 -> "Good morning"
         in 12..16 -> "Good afternoon"
@@ -114,35 +131,83 @@ fun HomeScreen(
                 ) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         EyebrowText("Today's meals", color = MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.75f))
-                        listOf(Slot.BREAKFAST, Slot.LUNCH, Slot.DINNER).forEach { slot ->
-                            val entry = todays.firstOrNull { it.slot == slot.name }
-                            val recipe = entry?.let { byId[it.recipeId] }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RecipeImage(
-                                    path = recipe?.imagePath,
-                                    title = recipe?.title ?: "+",
-                                    modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
-                                    maxSize = 200,
-                                    letterSize = 20.dp,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(slot.label, style = MaterialTheme.typography.labelMedium)
-                                    Text(
-                                        recipe?.title ?: "Nothing planned",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                        PersonPicker(members, who.id, onPick = { vm.track(it) }, onDark = true)
+                        Slot.entries.forEach { slot ->
+                            val slotEntries = todays.filter { it.slot == slot.name }
+                            if (slotEntries.isEmpty()) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RecipeImage(
+                                        path = null, title = "+",
+                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
+                                        maxSize = 200, letterSize = 20.dp,
                                     )
-                                }
-                                if (recipe != null) {
-                                    TextButton(onClick = { onOpenRecipe(recipe.id) }) {
-                                        Text("View", color = MaterialTheme.colorScheme.onTertiary)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(slot.label, style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            if (slot == Slot.SNACK) "Add a snack or dessert" else "Nothing planned",
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
                                     }
-                                } else {
                                     TextButton(onClick = onGoPlan) { Text("Plan", color = MaterialTheme.colorScheme.onTertiary) }
                                 }
                             }
+                            slotEntries.forEach { entry ->
+                                val recipe = byId[entry.recipeId]
+                                val check = eaten.firstOrNull { it.planEntryId == entry.id && it.memberId == who.id }
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(enabled = recipe != null) { recipe?.let { onOpenRecipe(it.id) } },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    EatenCheck(
+                                        eaten = check != null, who = who.name,
+                                        onToggle = { vm.toggleEaten(entry) },
+                                        tint = MaterialTheme.colorScheme.onTertiary,
+                                    )
+                                    RecipeImage(
+                                        path = recipe?.imagePath,
+                                        title = recipe?.title ?: "?",
+                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
+                                        maxSize = 200,
+                                        letterSize = 20.dp,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(slot.label, style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            recipe?.title ?: "Deleted recipe",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            color = if (check != null) MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.7f)
+                                            else MaterialTheme.colorScheme.onTertiary,
+                                        )
+                                        if (check != null) {
+                                            val cal = recipe?.calories?.let { " · ${(it * check.servings).whole()} cal" } ?: ""
+                                            Text(
+                                                "Ate ${Intake.servingsLabel(check.servings)} serving${if (check.servings > 1.0) "s" else ""}$cal · change",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                modifier = Modifier.clickable { servingsFor = entry },
+                                            )
+                                        }
+                                    }
+                                    if (check == null && recipe != null) {
+                                        IconButton(onClick = { swapFor = entry }) {
+                                            Icon(
+                                                Icons.Filled.SwapHoriz,
+                                                contentDescription = "Swap ${recipe.title} for something else",
+                                                tint = MaterialTheme.colorScheme.onTertiary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (todays.isNotEmpty()) {
+                            IntakeSummary(intake, who, onDark = true, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
@@ -225,6 +290,29 @@ fun HomeScreen(
                 Text(tip, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+
+    swapFor?.let { entry ->
+        val slot = Slot.of(entry.slot)
+        RecipePickerSheet(
+            recipes = recipes,
+            preferredCategory = slot.category,
+            title = "Swap ${slot.label.lowercase()} · today",
+            onDismiss = { swapFor = null },
+            onPick = { recipe ->
+                vm.swapEntry(entry, recipe)
+                swapFor = null
+            },
+        )
+    }
+    servingsFor?.let { entry ->
+        val current = eaten.firstOrNull { it.planEntryId == entry.id && it.memberId == who.id }?.servings ?: who.portion
+        ServingsEatenDialog(
+            who = who.name,
+            current = current,
+            onPick = { vm.setEatenServings(entry, it); servingsFor = null },
+            onDismiss = { servingsFor = null },
+        )
     }
 }
 

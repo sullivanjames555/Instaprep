@@ -8,6 +8,9 @@ package com.instaprep.app.data
 object StarterPack2 {
     const val VERSION = 2
 
+    /** Serving sizes, also filled in once on installs that got this pack before 0.2.5. */
+    val servingSizes: Map<String, String> by lazy { all.associate { it.sourceUrl!! to it.servingSize!! } }
+
     val all: List<RecipeEntity> = listOf(
         RecipeEntity(
             title = "Korean Beef Bowl",
@@ -37,6 +40,7 @@ object StarterPack2 {
             notes = "15-minute dinner. Kids can skip the pepper flakes. A fried egg on top adds protein. The rice line is added for the grocery list. Site lists no nutrition.",
             category = "Dinner",
             tags = "family dinner, 15 minutes",
+            servingSize = "¼ of the beef over ½ cup rice",
         ),
         RecipeEntity(
             title = "Sheet Pan Shrimp Fajitas",
@@ -71,6 +75,7 @@ object StarterPack2 {
             notes = "One pan. Aldi frozen shrimp works; thaw overnight in the fridge. Site lists no nutrition.",
             category = "Dinner",
             tags = "family dinner, one pan",
+            servingSize = "¼ of the shrimp and peppers, with tortillas",
         ),
         RecipeEntity(
             title = "Turkey Sloppy Joes",
@@ -101,6 +106,7 @@ object StarterPack2 {
             notes = "Kid favorite. Nutrition is the site's estimate for the filling only, without the bun. The site suggests coleslaw on top; pickles or baby carrots on the side instead.",
             category = "Dinner",
             tags = "family dinner, kid favorite",
+            servingSize = "¼ of the filling, on 1 bun",
         ),
         RecipeEntity(
             title = "Freezer Breakfast Burritos",
@@ -129,6 +135,7 @@ object StarterPack2 {
             notes = "Makes 6; double for two adults for the week. Nutrition is per burrito, from the site (uses low-carb tortillas). Cheese is 12 Tbsp on the site.",
             category = "Breakfast",
             tags = "meal prep, freezer friendly",
+            servingSize = "1 burrito",
         ),
         RecipeEntity(
             title = "Chicken Burrito Bowl Meal Prep",
@@ -164,6 +171,7 @@ object StarterPack2 {
             notes = "Lunch meal prep. Ground turkey works too and is often cheaper at Aldi. Site lists no nutrition.",
             category = "Lunch",
             tags = "meal prep",
+            servingSize = "1 container (¼ of the recipe)",
         ),
         RecipeEntity(
             title = "Slow Cooker Honey Garlic Chicken",
@@ -194,6 +202,7 @@ object StarterPack2 {
             notes = "Set it in the morning, dinner's done. Nutrition is the site's figure for 2 thighs with a quarter of the sauce (rice not included). The rice line is added for the grocery list; Aldi's family pack of thighs works.",
             category = "Dinner",
             tags = "slow cooker, family dinner",
+            servingSize = "2 thighs with ¼ of the sauce",
         ),
         RecipeEntity(
             title = "Cheesy Rotisserie Chicken Enchilada Skillet",
@@ -224,6 +233,7 @@ object StarterPack2 {
             notes = "Enchilada flavor without rolling anything. One rotisserie chicken gives about 4 cups. Nutrition from the site.",
             category = "Dinner",
             tags = "family dinner, one pan",
+            servingSize = "1½ cups",
         ),
         RecipeEntity(
             title = "One Pot Cheeseburger Pasta",
@@ -252,6 +262,7 @@ object StarterPack2 {
             notes = "Homemade Hamburger Helper. Nutrition from the site. For more protein, use 1 lb of lean beef instead of 1/2 lb.",
             category = "Dinner",
             tags = "family dinner, kid favorite, one pot",
+            servingSize = "about 1½ cups",
         ),
         RecipeEntity(
             title = "Turkey Meatballs in Tomato Sauce",
@@ -286,6 +297,7 @@ object StarterPack2 {
             notes = "Serving is 4 meatballs with sauce; nutrition from the site, pasta not included. The spaghetti line is added for the grocery list.",
             category = "Dinner",
             tags = "family dinner",
+            servingSize = "4 meatballs with sauce",
         ),
         RecipeEntity(
             title = "Fluffy Greek Yogurt Pancakes",
@@ -313,6 +325,7 @@ object StarterPack2 {
             notes = "Serving is 3 pancakes; nutrition from the site (made with unsweetened almond milk; any milk works). Leftovers freeze up to 3 months; microwave about 1 minute.",
             category = "Breakfast",
             tags = "weekend breakfast, freezer friendly",
+            servingSize = "3 pancakes",
         ),
         RecipeEntity(
             title = "Greek Yogurt Chicken Salad",
@@ -341,6 +354,7 @@ object StarterPack2 {
             notes = "Keeps 3 to 5 days in the fridge. Rotisserie chicken makes it 15 minutes. Nutrition from the site (salad only).",
             category = "Lunch",
             tags = "meal prep, no cook",
+            servingSize = "¼ of the salad",
         ),
     )
 }

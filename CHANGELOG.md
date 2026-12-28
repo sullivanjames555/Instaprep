@@ -2,6 +2,19 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.5 (versionCode 7) — 2026-12-28
+
+### Added
+- **Check off meals as eaten**, on Home (today) and in Plan (any day). Each person checks off their own meals: pick whose list it is when the household has more than one person. Checking a meal adds that person's usual portion; tap "change" to say you ate ½ to 3 servings.
+- **Daily tally**: calories, protein and carbs eaten so far against each person's targets. It notes meals with no nutrition listed and how many calories are still planned for the day.
+- **Swap** any meal not eaten yet for another recipe (e.g. a dessert instead of the planned snack). The snack slot puts snacks and desserts first.
+- **Snacks on Home**: today's card now shows the Snack & dessert slot. Plan already allows several snacks a day.
+- **Serving size on every recipe** ("One serving: 4 meatballs with sauce"). It's read from recipe pages that publish it and is editable. When a source doesn't give one, the recipe says what share of the recipe a serving is.
+- Backups include the eaten check-offs, and the CSV export adds meals_eaten.csv.
+
+### Data
+- Database version 5: serving size per recipe and the eaten log. Upgrades keep your data.
+
 ## 0.2.4 (versionCode 6) — 2026-12-28
 
 ### Added

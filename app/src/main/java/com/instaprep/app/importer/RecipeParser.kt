@@ -145,7 +145,29 @@ object RecipeParser {
             fat = firstNumber(nutrition?.optString("fatContent")),
             ingredients = strings(obj.opt("recipeIngredient")),
             steps = instructions(obj.opt("recipeInstructions")),
+            servingSize = servingSizeFrom(nutrition?.optString("servingSize"), obj.opt("recipeYield")),
         )
+    }
+
+    /**
+     * What one serving is, as the page states it: schema.org nutrition.servingSize ("1 1/2 cups",
+     * "4 meatballs"), else a note in the yield like "6 servings (1 cup each)". Nothing is guessed.
+     */
+    internal fun servingSizeFrom(nutritionSize: String?, yieldNode: Any?): String? {
+        val direct = nutritionSize?.let { clean(it) }?.trim()?.takeIf {
+            it.isNotBlank() && !it.equals("null", true) && !Regex("(?i)^1\\s*(serving|portion)s?$").matches(it)
+        }
+        if (direct != null) return direct.take(80)
+        val yields = when (yieldNode) {
+            is JSONArray -> (0 until yieldNode.length()).map { yieldNode.optString(it) }
+            null -> emptyList()
+            else -> listOf(yieldNode.toString())
+        }
+        for (y in yields) {
+            val each = Regex("(?i)\\(([^)]*?)\\s*(each|per serving)\\)").find(y)?.groupValues?.get(1)?.trim()
+            if (!each.isNullOrBlank()) return each.take(80)
+        }
+        return null
     }
 
     private fun clean(s: String): String = Jsoup.parse(s).text().trim()

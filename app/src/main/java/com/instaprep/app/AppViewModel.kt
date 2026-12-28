@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.instaprep.app.backup.BackupManager
+import com.instaprep.app.data.EatenEntity
 import com.instaprep.app.data.GroceryExtraEntity
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.data.PlanEntryEntity
@@ -45,6 +46,16 @@ import java.time.LocalDate
 import kotlin.math.ceil
 
 /** Result of importing from a link. */
+/** Whose eaten check-offs are shown, with their targets. */
+data class Tracked(
+    val id: Long,
+    val name: String,
+    val portion: Double,
+    val calorieTarget: Int?,
+    val proteinTarget: Int?,
+    val carbTarget: Int?,
+)
+
 sealed interface LinkImport {
     data class Ready(val draft: RecipeEntity, val note: String?) : LinkImport
     data class Duplicate(val existing: RecipeEntity, val draft: RecipeEntity, val note: String?) : LinkImport
@@ -327,6 +338,48 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeEntry(entry: PlanEntryEntity) {
         viewModelScope.launch(Dispatchers.IO) { repo.deletePlanEntry(entry) }
+    }
+
+    /** Puts another recipe in a planned slot, e.g. a dessert instead of the planned snack. */
+    fun swapEntry(entry: PlanEntryEntity, recipe: RecipeEntity) {
+        viewModelScope.launch(Dispatchers.IO) { repo.swapPlanEntry(entry, recipe.id) }
+    }
+
+    // ---------- Eaten check-offs ----------
+    val eaten: StateFlow<List<EatenEntity>> =
+        repo.eaten().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Every planned meal (all weeks); used for the eaten tally on any day. */
+    val allPlan: StateFlow<List<PlanEntryEntity>> =
+        repo.allPlan().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _tracked = MutableStateFlow(repo.settings.trackedMember)
+
+    /** The person whose check-offs and tally are shown: the saved choice, else the first member, else "Me". */
+    val tracked: StateFlow<Tracked> = combine(_tracked, members) { id, list ->
+        val m = list.firstOrNull { it.id == id } ?: list.firstOrNull()
+        if (m == null) Tracked(0L, "Me", 1.0, null, null, null)
+        else Tracked(m.id, m.name, m.portion, m.calorieTarget, m.proteinTarget, m.carbTarget)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Tracked(0L, "Me", 1.0, null, null, null))
+
+    fun track(memberId: Long) {
+        _tracked.value = memberId
+        repo.settings.trackedMember = memberId
+    }
+
+    /** Checks a meal off as eaten for the tracked person (their usual portion), or un-checks it. */
+    fun toggleEaten(entry: PlanEntryEntity) {
+        val who = tracked.value
+        val done = eaten.value.any { it.planEntryId == entry.id && it.memberId == who.id }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (done) repo.clearEaten(entry.id, who.id) else repo.setEaten(entry.id, who.id, who.portion)
+        }
+    }
+
+    /** Changes how many servings the tracked person ate of a checked-off meal. */
+    fun setEatenServings(entry: PlanEntryEntity, servings: Double) {
+        val who = tracked.value
+        viewModelScope.launch(Dispatchers.IO) { repo.setEaten(entry.id, who.id, servings.coerceIn(0.25, 10.0)) }
     }
 
     // ---------- Grocery ----------

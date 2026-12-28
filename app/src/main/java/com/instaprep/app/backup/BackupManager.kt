@@ -5,6 +5,7 @@ import android.net.Uri
 import com.instaprep.app.BuildConfig
 import com.instaprep.app.data.AppDatabase
 import com.instaprep.app.data.GroceryCheckEntity
+import com.instaprep.app.data.EatenEntity
 import com.instaprep.app.data.GroceryExtraEntity
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.data.PlanEntryEntity
@@ -197,10 +198,10 @@ object BackupManager {
         val file = File(exportDir(context), "InstaPrep-csv-${stamp()}.zip")
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             zip.putText("recipes.csv", Csv.table(
-                listOf("id", "title", "category", "favorite", "rating", "servings", "prep_minutes", "cook_minutes", "calories",
+                listOf("id", "title", "category", "favorite", "rating", "servings", "serving_size", "prep_minutes", "cook_minutes", "calories",
                     "protein_g", "carbs_g", "fat_g", "tags", "source_url", "ingredients", "steps", "notes"),
                 s.recipes.map { r ->
-                    listOf(r.id, r.title, r.categoryOrDefault, r.favorite, r.rating, r.servings, r.prepMinutes, r.cookMinutes, r.calories,
+                    listOf(r.id, r.title, r.categoryOrDefault, r.favorite, r.rating, r.servings, r.servingSize, r.prepMinutes, r.cookMinutes, r.calories,
                         r.protein, r.carbs, r.fat, r.tags, r.sourceUrl, r.ingredients.joinToString(" | "),
                         r.steps.joinToString(" | "), r.notes)
                 },
@@ -208,6 +209,19 @@ object BackupManager {
             zip.putText("meal_plan.csv", Csv.table(
                 listOf("date", "slot", "recipe", "servings", "locked"),
                 s.plan.map { listOf(it.date, it.slot, titles[it.recipeId] ?: "", it.servings, it.locked) },
+            ))
+            val names = s.members.associate { it.id to it.name }
+            val entries = s.plan.associateBy { it.id }
+            val recipesById = s.recipes.associateBy { it.id }
+            zip.putText("meals_eaten.csv", Csv.table(
+                listOf("date", "slot", "recipe", "person", "servings_eaten", "calories", "protein_g", "carbs_g"),
+                s.eaten.mapNotNull { e ->
+                    val entry = entries[e.planEntryId] ?: return@mapNotNull null
+                    val r = recipesById[entry.recipeId]
+                    listOf(entry.date, entry.slot, r?.title ?: "", names[e.memberId] ?: "Me", e.servings,
+                        r?.calories?.times(e.servings)?.let { Math.round(it) }, r?.protein?.times(e.servings)?.let { Math.round(it) },
+                        r?.carbs?.times(e.servings)?.let { Math.round(it) })
+                }.sortedBy { it[0].toString() },
             ))
             zip.putText("household.csv", Csv.table(
                 listOf("name", "portion", "calorie_target", "protein_target_g", "carb_target_g", "allergies", "dislikes"),
@@ -276,6 +290,9 @@ object JsonMapping {
         .put("household", JSONArray(s.members.map { member(it) }))
         .put("groceryChecks", JSONArray(s.groceryChecks.map { JSONObject().put("weekStart", it.weekStart).put("itemKey", it.itemKey).put("checked", it.checked) }))
         .put("groceryExtras", JSONArray(s.groceryExtras.map { JSONObject().put("id", it.id).put("weekStart", it.weekStart).put("text", it.text).put("checked", it.checked) }))
+        .put("eaten", JSONArray(s.eaten.map {
+            JSONObject().put("planEntryId", it.planEntryId).put("memberId", it.memberId).put("servings", it.servings).put("eatenAt", it.eatenAt)
+        }))
 
     fun snapshotFromJson(o: JSONObject): Snapshot = Snapshot(
         recipes = o.optJSONArray("recipes").objects().map { recipeFrom(it) },
@@ -286,6 +303,9 @@ object JsonMapping {
         },
         groceryExtras = o.optJSONArray("groceryExtras").objects().map {
             GroceryExtraEntity(it.optLong("id"), it.getString("weekStart"), it.getString("text"), it.optBoolean("checked"))
+        },
+        eaten = o.optJSONArray("eaten").objects().map {
+            EatenEntity(it.getLong("planEntryId"), it.optLong("memberId"), it.optDouble("servings", 1.0).coerceIn(0.0, 20.0), it.optLong("eatenAt"))
         },
     )
 
@@ -306,6 +326,7 @@ object JsonMapping {
         .put("createdAt", r.createdAt).put("imagePath", r.imagePath ?: JSONObject.NULL)
         .put("imageSourceUrl", r.imageSourceUrl ?: JSONObject.NULL).put("favorite", r.favorite)
         .put("rating", r.rating ?: JSONObject.NULL)
+        .put("servingSize", r.servingSize ?: JSONObject.NULL)
         .put("category", r.category ?: JSONObject.NULL).put("tags", r.tags ?: JSONObject.NULL).put("updatedAt", r.updatedAt)
 
     private fun recipeFrom(o: JSONObject): RecipeEntity {
@@ -323,6 +344,7 @@ object JsonMapping {
             createdAt = o.optLong("createdAt", System.currentTimeMillis()), imagePath = o.optNullableString("imagePath"),
             imageSourceUrl = o.optNullableString("imageSourceUrl"), favorite = o.optBoolean("favorite"),
             rating = o.optNullableInt("rating")?.coerceIn(1, 10),
+            servingSize = o.optNullableString("servingSize")?.take(120),
             category = o.optNullableString("category"), tags = o.optNullableString("tags"),
             updatedAt = o.optLong("updatedAt", 0L),
         )

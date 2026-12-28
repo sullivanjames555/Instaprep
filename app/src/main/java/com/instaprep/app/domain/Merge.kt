@@ -45,6 +45,8 @@ object MergeRules {
         return existing.firstOrNull { titleKey(it.title) == key }
     }
 
+    fun urlKey(url: String): String = RecipeParser.normalizeUrl(url)
+
     fun mealKey(e: PlanEntryEntity) = "${e.date}|${e.slot}|${e.recipeId}"
 
     fun isNewMember(candidate: HouseholdMemberEntity, existing: List<HouseholdMemberEntity>): Boolean =

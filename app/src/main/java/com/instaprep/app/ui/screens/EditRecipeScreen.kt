@@ -72,6 +72,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
     var servings by remember(start) { mutableStateOf(start.servings.toString()) }
     var prep by remember(start) { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
     var cook by remember(start) { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
+    var servingSize by remember(start) { mutableStateOf(start.servingSize.orEmpty()) }
     var calories by remember(start) { mutableStateOf(start.calories?.let { numberText(it) }.orEmpty()) }
     var protein by remember(start) { mutableStateOf(start.protein?.let { numberText(it) }.orEmpty()) }
     var carbs by remember(start) { mutableStateOf(start.carbs?.let { numberText(it) }.orEmpty()) }
@@ -128,6 +129,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                                 servings = servings.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                                 prepMinutes = prep.toIntOrNull(),
                                 cookMinutes = cook.toIntOrNull(),
+                                servingSize = servingSize.trim().ifBlank { null },
                                 calories = calories.toDoubleOrNull(),
                                 protein = protein.toDoubleOrNull(),
                                 carbs = carbs.toDoubleOrNull(),
@@ -193,6 +195,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                 Field("Prep min", prep, { prep = it }, Modifier.weight(1f), KeyboardType.Number)
                 Field("Cook min", cook, { cook = it }, Modifier.weight(1f), KeyboardType.Number)
             }
+            Field("Serving size, e.g. 1½ cups or 2 tacos (optional)", servingSize, { servingSize = it.take(80) })
             Text("Nutrition per serving", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Calories", calories, { calories = it }, Modifier.weight(1f), KeyboardType.Decimal)

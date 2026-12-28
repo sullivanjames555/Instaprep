@@ -57,6 +57,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.ui.components.ServingsEatenDialog
+import com.instaprep.app.ui.components.PersonPicker
+import com.instaprep.app.ui.components.IntakeSummary
+import com.instaprep.app.ui.components.EatenCheck
+import com.instaprep.app.domain.Intake
+import com.instaprep.app.data.Categories
+import androidx.compose.material.icons.filled.SwapHoriz
 import com.instaprep.app.data.PlanEntryEntity
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Slot
@@ -78,6 +85,11 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
     val today = LocalDate.now()
     var selected by rememberSaveable(weekStart.toString()) { mutableIntStateOf(days.indexOf(today).coerceAtLeast(0)) }
     var pickerSlot by remember { mutableStateOf<Slot?>(null) }
+    var swapFor by remember { mutableStateOf<PlanEntryEntity?>(null) }
+    var servingsFor by remember { mutableStateOf<PlanEntryEntity?>(null) }
+    val eaten by vm.eaten.collectAsState()
+    val who by vm.tracked.collectAsState()
+    val members by vm.members.collectAsState()
     val day = days[selected.coerceIn(0, 6)]
     val dayIso = day.toString()
     val dayEntries = entries.filter { it.date == dayIso }
@@ -89,6 +101,7 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
+              Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         EyebrowText("Meal plan")
@@ -104,6 +117,7 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
                 if (weekStart != Weeks.startOf(today)) {
                     TextButton(onClick = { vm.goToThisWeek() }, contentPadding = PaddingValues(0.dp)) { Text("Back to this week") }
                 }
+              }
             }
 
             item {
@@ -150,7 +164,24 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
             }
 
             item {
+              Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(Weeks.dayLong(day), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (dayEntries.isNotEmpty()) {
+                    PersonPicker(members, who.id, onPick = { vm.track(it) })
+                    val intake = Intake.forDay(dayIso, who.id, who.portion, dayEntries, eaten, byId)
+                    if (intake.eatenEntryIds.isNotEmpty()) {
+                        AppCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            IntakeSummary(intake, who, modifier = Modifier.padding(14.dp))
+                        }
+                    } else if (!day.isAfter(today)) {
+                        Text(
+                            "Tap the circle next to a meal once it's eaten to tally ${if (who.id == 0L) "your" else who.name + "'s"} calories.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+              }
             }
 
             items(Slot.entries, key = { it.name }) { slot ->
@@ -162,9 +193,36 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
                     onOpen = onOpenRecipe,
                     onUpdate = { vm.updateEntry(it) },
                     onRemove = { vm.removeEntry(it) },
+                    eatenServings = { id -> eaten.firstOrNull { it.planEntryId == id && it.memberId == who.id }?.servings },
+                    who = who.name,
+                    onToggleEaten = { vm.toggleEaten(it) },
+                    onServingsEaten = { servingsFor = it },
+                    onSwap = { swapFor = it },
                 )
             }
         }
+    }
+
+    swapFor?.let { entry ->
+        val swapSlot = Slot.of(entry.slot)
+        RecipePickerSheet(
+            recipes = recipes,
+            preferredCategory = swapSlot.category,
+            title = "Swap ${swapSlot.label.lowercase()} · ${Weeks.dayShort(day)} ${day.dayOfMonth}",
+            onDismiss = { swapFor = null },
+            onPick = { recipe ->
+                vm.swapEntry(entry, recipe)
+                swapFor = null
+            },
+        )
+    }
+    servingsFor?.let { entry ->
+        ServingsEatenDialog(
+            who = who.name,
+            current = eaten.firstOrNull { it.planEntryId == entry.id && it.memberId == who.id }?.servings ?: who.portion,
+            onPick = { vm.setEatenServings(entry, it); servingsFor = null },
+            onDismiss = { servingsFor = null },
+        )
     }
 
     val slot = pickerSlot
@@ -191,6 +249,11 @@ private fun SlotCard(
     onOpen: (Long) -> Unit,
     onUpdate: (PlanEntryEntity) -> Unit,
     onRemove: (PlanEntryEntity) -> Unit,
+    eatenServings: (Long) -> Double?,
+    who: String,
+    onToggleEaten: (PlanEntryEntity) -> Unit,
+    onServingsEaten: (PlanEntryEntity) -> Unit,
+    onSwap: (PlanEntryEntity) -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -220,9 +283,11 @@ private fun SlotCard(
                             .clickable(enabled = recipe != null) { recipe?.let { onOpen(it.id) } },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val ate = eatenServings(entry.id)
+                        EatenCheck(eaten = ate != null, who = who, onToggle = { onToggleEaten(entry) })
                         RecipeImage(
                             recipe?.imagePath, recipe?.title ?: "?",
-                            Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)), maxSize = 200, letterSize = 20.dp,
+                            Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)), maxSize = 200, letterSize = 20.dp,
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -234,6 +299,14 @@ private fun SlotCard(
                             )
                             recipe?.shortStats()?.takeIf { it.isNotBlank() }?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (ate != null) {
+                                Text(
+                                    "Ate ${Intake.servingsLabel(ate)} serving${if (ate > 1.0) "s" else ""} · change",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.clickable { onServingsEaten(entry) },
+                                )
                             }
                         }
                         IconButton(onClick = { onUpdate(entry.copy(locked = !entry.locked)) }) {
@@ -252,8 +325,15 @@ private fun SlotCard(
                             "Servings",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
                         )
+                        Spacer(Modifier.weight(1f))
+                        if (eatenServings(entry.id) == null && recipe != null && !entry.locked) {
+                            TextButton(onClick = { onSwap(entry) }) {
+                                Icon(Icons.Filled.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Swap")
+                            }
+                        }
                         Stepper(value = entry.servings, onChange = { onUpdate(entry.copy(servings = it)) })
                     }
                 }
@@ -276,7 +356,10 @@ fun RecipePickerSheet(
         recipes
             .filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
             .sortedWith(
-                compareByDescending<RecipeEntity> { it.categoryOrDefault == preferredCategory }
+                compareByDescending<RecipeEntity> {
+                    it.categoryOrDefault == preferredCategory ||
+                        (preferredCategory == Categories.SNACK && it.categoryOrDefault == Categories.DESSERT)
+                }
                     .thenByDescending { it.favorite }
                     .thenBy { it.title.lowercase() },
             )
