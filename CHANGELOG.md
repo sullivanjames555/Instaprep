@@ -7,6 +7,8 @@ All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionC
 ### Fixed
 - **Crash when typing in food search** ("Add a food" and "Log something"). Android's build tools renamed the built-in food list inside the app, so opening it failed. A problem reading the list now shows a message instead of closing the app.
 - Backing out of the barcode scanner no longer says the scanner isn't available.
+- The Add food, Add recipe and Add person buttons are labeled for screen readers.
+- USDA's "NLEA serving" portions now say "label serving".
 - "Checking off for" wraps onto a second line for bigger households instead of squashing the last person.
 - "Get recipe photos" skips simple foods, which have no recipe page.
 
@@ -17,7 +19,7 @@ All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionC
 - Allergy and dislike warnings when adding a food.
 
 ### Development
-- Each build now runs the app on an emulator (main screens, food search, planning, logging and upgrading a 0.1 database). A failure stops the release. Screenshots go to the `ui-screenshots` branch.
+- Each build now runs the app on an emulator (main screens, food search, planning, logging, a five-person household, backup and restore, and upgrading a 0.1 database). A failure stops the release. Screenshots go to the `ui-screenshots` branch.
 
 ## 0.2.7 (versionCode 9) — 2026-12-28
 

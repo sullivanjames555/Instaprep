@@ -73,7 +73,7 @@ fun HouseholdScreen(vm: AppViewModel, onBack: () -> Unit) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { editing = HouseholdMemberEntity(name = "") },
-                icon = { Icon(Icons.Filled.PersonAdd, contentDescription = null) },
+                icon = { Icon(Icons.Filled.PersonAdd, contentDescription = "Add person") },
                 text = { Text("Add person") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

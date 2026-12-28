@@ -48,6 +48,7 @@ object FoodDatabase {
         val portions: List<Portion>,
     )
 
+    private val nleaServing = Regex("NLEA serving", RegexOption.IGNORE_CASE)
     private val lock = Mutex()
     private var entries: List<Entry>? = null
 
@@ -74,7 +75,8 @@ object FoodDatabase {
                 per100 = Nutrients(d(3), d(4), d(5), d(6), d(7), d(8)),
                 portions = List(portions.length()) { j ->
                     val p = portions.getJSONArray(j)
-                    Portion(p.getString(0), p.getDouble(1))
+                    // "NLEA serving" is USDA's name for the serving size used on nutrition labels.
+                    Portion(p.getString(0).replace(nleaServing, "label serving"), p.getDouble(1))
                 },
             )
         }

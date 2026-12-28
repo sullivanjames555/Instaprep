@@ -119,7 +119,8 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = if (showFoods) onAddFood else onImport,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                // The button's text isn't read by screen readers, so the icon carries the label.
+                icon = { Icon(Icons.Filled.Add, contentDescription = if (showFoods) "Add food" else "Add recipe") },
                 text = { Text(if (showFoods) "Add food" else "Add recipe") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,

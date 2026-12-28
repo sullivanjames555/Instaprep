@@ -94,7 +94,7 @@ fun RemindersScreen(onBack: () -> Unit) {
         ) {
             AppCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
                         Text("Remind me at meal times", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "A notification with what's planned, if it isn't checked off yet. " +

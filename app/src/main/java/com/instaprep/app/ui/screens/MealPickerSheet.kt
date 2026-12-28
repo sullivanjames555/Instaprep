@@ -54,6 +54,7 @@ import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.ui.components.RecipeImage
 import com.instaprep.app.ui.components.shortStats
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** How many easy foods to show above your snack recipes before you've typed anything. */
@@ -117,7 +118,7 @@ fun MealPickerSheet(
                     mode = FoodFormMode.PLAN,
                     actionLabel = actionLabel,
                     onDone = { choice ->
-                        scope.launch {
+                        scope.launch(Dispatchers.Main) {
                             val id = if (picked is Picked.Saved) picked.recipe.id else vm.saveFood(choice.name, choice.info!!, choice.category)
                             onPick(id, choice.amount.toInt())
                         }

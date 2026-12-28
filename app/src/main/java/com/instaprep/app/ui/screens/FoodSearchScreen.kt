@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.ui.components.whole
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
@@ -135,7 +136,7 @@ fun FoodSearchScreen(vm: AppViewModel, logMode: Boolean, onBack: () -> Unit, onO
                 mode = if (logMode) FoodFormMode.LOG else FoodFormMode.SAVE,
                 actionLabel = if (logMode) "Log as eaten today" else "Save to my foods",
                 onDone = { choice ->
-                    scope.launch {
+                    scope.launch(Dispatchers.Main) {
                         val id = if (p is Picked.Saved) p.recipe.id else vm.saveFood(choice.name, choice.info!!, choice.category)
                         lookup.picked = null
                         if (logMode) {
