@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,10 +62,24 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit) 
             item {
                 NavRow(
                     icon = Icons.Filled.Groups,
-                    title = "Household and servings",
+                    title = "Household, allergies and servings",
                     subtitle = if (members.isEmpty()) "Set who you cook for (now: $servings servings a meal)"
                     else "${members.size} people · $servings servings a meal",
                     onClick = onHousehold,
+                )
+            }
+            item {
+                val missing = vm.recipes.collectAsState().value.count { it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
+                NavRow(
+                    icon = Icons.Filled.Image,
+                    title = "Get recipe photos",
+                    subtitle = when {
+                        vm.photosRunning -> "Getting photos from recipe pages…"
+                        vm.photoStatus != null -> vm.photoStatus!!
+                        missing == 0 -> "Every recipe with a link has a photo"
+                        else -> "$missing recipes with a link have no photo yet. Tap to get the main photo from each page"
+                    },
+                    onClick = { if (!vm.photosRunning) vm.fillMissingPhotos(retryAll = true) },
                 )
             }
             item {

@@ -2,6 +2,8 @@ package com.instaprep.app.data
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.DietIssue
 import com.instaprep.app.domain.MergeResult
 import com.instaprep.app.domain.MergeRules
 import com.instaprep.app.importer.ImageStore
@@ -31,6 +33,9 @@ class Repository(private val context: Context) {
     // Recipes
     fun allRecipes(): Flow<List<RecipeEntity>> = recipes.all()
     fun recipe(id: Long): Flow<RecipeEntity?> = recipes.byId(id)
+    suspend fun recipeOnce(id: Long): RecipeEntity? = recipes.allOnce().firstOrNull { it.id == id }
+    suspend fun recipesMissingPhoto(): List<RecipeEntity> =
+        recipes.allOnce().filter { it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
     suspend fun findBySourceUrl(url: String): RecipeEntity? = recipes.bySourceUrl(url)
     suspend fun saveRecipe(recipe: RecipeEntity): Long = recipes.upsert(recipe.copy(updatedAt = System.currentTimeMillis()))
 
@@ -109,7 +114,7 @@ class Repository(private val context: Context) {
     suspend fun mergeIn(incoming: Snapshot): MergeResult = db.withTransaction {
         val existingRecipes = recipes.allOnce().toMutableList()
         val idMap = mutableMapOf<Long, Long>()
-        var added = 0
+        val addedRecipes = mutableListOf<RecipeEntity>()
         var matched = 0
         for (r in incoming.recipes) {
             val match = MergeRules.findMatch(r, existingRecipes)
@@ -120,7 +125,7 @@ class Repository(private val context: Context) {
                 val newId = recipes.upsert(r.copy(id = 0, updatedAt = System.currentTimeMillis()))
                 idMap[r.id] = newId
                 existingRecipes += r.copy(id = newId)
-                added++
+                addedRecipes += r
             }
         }
 
@@ -151,7 +156,14 @@ class Repository(private val context: Context) {
             }
         }
         settings.seeded = true
-        MergeResult(added, matched, mealsAdded, mealsSkipped, peopleAdded)
+        val everyone = household.allOnce()
+        val added = addedRecipes.size
+        val checks = addedRecipes.map { DietCheck.check(it.title, it.ingredients, everyone) }
+        MergeResult(
+            added, matched, mealsAdded, mealsSkipped, peopleAdded,
+            allergyMatches = checks.count { c -> c.any { it.kind == DietIssue.Kind.ALLERGY } },
+            dislikeMatches = checks.count { c -> c.any { it.kind == DietIssue.Kind.DISLIKE } },
+        )
     }
 
     /** Flushes the write-ahead log so the database file on disk is complete (for backups). */

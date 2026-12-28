@@ -47,6 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.DietIssue
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
@@ -62,6 +67,18 @@ private const val FAVORITES = "Favorites"
 @Composable
 fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -> Unit) {
     val recipes by vm.recipes.collectAsState()
+    val members by vm.members.collectAsState()
+    // Short badge per recipe: allergy beats dislike.
+    val badges = remember(recipes, members) {
+        recipes.associate { r ->
+            val issues = DietCheck.check(r.title, r.ingredients, members)
+            r.id to when {
+                issues.any { it.kind == DietIssue.Kind.ALLERGY } -> "Allergy"
+                issues.any { it.kind == DietIssue.Kind.DISLIKE } -> "Disliked"
+                else -> null
+            }
+        }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(ALL) }
     val filters = listOf(ALL, FAVORITES) + Categories.all
@@ -140,14 +157,14 @@ fun RecipesScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit, onImport: () -
                 }
             }
             items(shown, key = { it.id }) { recipe ->
-                RecipeGridCard(recipe, onClick = { onOpenRecipe(recipe.id) }, onFavorite = { vm.toggleFavorite(recipe) })
+                RecipeGridCard(recipe, badges[recipe.id], onClick = { onOpenRecipe(recipe.id) }, onFavorite = { vm.toggleFavorite(recipe) })
             }
         }
     }
 }
 
 @Composable
-private fun RecipeGridCard(recipe: RecipeEntity, onClick: () -> Unit, onFavorite: () -> Unit) {
+private fun RecipeGridCard(recipe: RecipeEntity, badge: String?, onClick: () -> Unit, onFavorite: () -> Unit) {
     AppCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Column {
             Box {
@@ -163,6 +180,20 @@ private fun RecipeGridCard(recipe: RecipeEntity, onClick: () -> Unit, onFavorite
                             contentDescription = if (recipe.favorite) "Remove from favorites" else "Add to favorites",
                             tint = if (recipe.favorite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (badge != null) {
+                    val allergy = badge == "Allergy"
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (allergy) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (allergy) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    ) {
+                        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (allergy) Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Text(if (allergy) " Allergy" else "Disliked", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }

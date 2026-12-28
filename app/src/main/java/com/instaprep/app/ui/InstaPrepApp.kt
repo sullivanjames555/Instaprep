@@ -99,7 +99,8 @@ fun InstaPrepApp(vm: AppViewModel) {
             navController = nav,
             startDestination = "home",
             modifier = Modifier
-                .padding(bottom = outer.calculateBottomPadding())
+                // Keep every screen below the status bar and above the navigation bar.
+                .padding(outer)
                 .consumeWindowInsets(outer),
             enterTransition = { fadeIn(tween(180)) },
             exitTransition = { fadeOut(tween(120)) },

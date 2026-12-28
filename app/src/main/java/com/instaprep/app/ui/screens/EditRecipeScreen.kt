@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.ui.components.RecipeImage
@@ -76,6 +79,11 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
     var notes by remember(start) { mutableStateOf(start.notes) }
     var imagePath by remember(start) { mutableStateOf(start.imagePath) }
     var saving by remember { mutableStateOf(false) }
+    val members by vm.members.collectAsState()
+    val dietIssues = remember(title, ingredients, members) {
+        DietCheck.check(title, ingredients.toLines(), members)
+    }
+    val anyoneHasLists = members.any { !it.allergies.isNullOrBlank() || !it.dislikes.isNullOrBlank() }
     var photoError by remember { mutableStateOf<String?>(null) }
 
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -158,6 +166,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                 }
             }
             photoError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            DietWarnings(dietIssues, anyoneHasLists, showAllClear = isNew)
 
             Field("Recipe name", title, { title = it })
             Text("Category", style = MaterialTheme.typography.labelLarge)

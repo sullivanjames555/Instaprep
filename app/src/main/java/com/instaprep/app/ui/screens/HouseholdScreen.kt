@@ -40,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.instaprep.app.domain.DietCheck
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.ui.components.AppCard
@@ -85,7 +88,8 @@ fun HouseholdScreen(vm: AppViewModel, onBack: () -> Unit) {
             item {
                 Text(
                     "New meals in the plan start at $servings servings: everyone's portions added up and rounded up. " +
-                        "You can still change servings on any meal.",
+                        "You can still change servings on any meal. Add allergies and foods someone doesn't like, " +
+                        "and recipes that mention them are flagged when you import or open them.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -102,6 +106,24 @@ fun HouseholdScreen(vm: AppViewModel, onBack: () -> Unit) {
                             m.calorieTarget?.let { Pill("$it cal") }
                             m.proteinTarget?.let { Pill("$it g protein") }
                             m.carbTarget?.let { Pill("$it g carbs") }
+                        }
+                        val allergies = DietCheck.parseList(m.allergies)
+                        val dislikes = DietCheck.parseList(m.dislikes)
+                        if (allergies.isNotEmpty()) {
+                            Text(
+                                "Allergies: " + allergies.joinToString(", "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        if (dislikes.isNotEmpty()) {
+                            Text(
+                                "Doesn't like: " + dislikes.joinToString(", "),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
                     }
                 }
@@ -137,12 +159,14 @@ private fun MemberDialog(
     var calories by remember { mutableStateOf(member.calorieTarget?.toString().orEmpty()) }
     var protein by remember { mutableStateOf(member.proteinTarget?.toString().orEmpty()) }
     var carbs by remember { mutableStateOf(member.carbTarget?.toString().orEmpty()) }
+    var allergies by remember { mutableStateOf(member.allergies.orEmpty()) }
+    var dislikes by remember { mutableStateOf(member.dislikes.orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (member.id == 0L) "Add person" else "Edit person") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
@@ -159,6 +183,20 @@ private fun MemberDialog(
                     NumberField("Protein g", protein, { protein = it }, Modifier.weight(1f))
                 }
                 NumberField("Carbs g", carbs, { carbs = it }, Modifier.fillMaxWidth())
+                Text("Allergies", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    value = allergies, onValueChange = { allergies = it.take(300) },
+                    placeholder = { Text("e.g. peanuts, shellfish, dairy") },
+                    supportingText = { Text("Separate with commas. Common groups like dairy, gluten, tree nuts, shellfish and egg also catch related ingredients.") },
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                )
+                Text("Foods they don't like", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(
+                    value = dislikes, onValueChange = { dislikes = it.take(300) },
+                    placeholder = { Text("e.g. coleslaw, mushrooms, olives") },
+                    supportingText = { Text("Separate with commas.") },
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                )
             }
         },
         confirmButton = {
@@ -172,6 +210,8 @@ private fun MemberDialog(
                             calorieTarget = calories.toIntOrNull(),
                             proteinTarget = protein.toIntOrNull(),
                             carbTarget = carbs.toIntOrNull(),
+                            allergies = DietCheck.parseList(allergies).joinToString(", ").ifBlank { null },
+                            dislikes = DietCheck.parseList(dislikes).joinToString(", ").ifBlank { null },
                         ),
                     )
                 },

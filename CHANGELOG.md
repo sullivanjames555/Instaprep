@@ -2,6 +2,18 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.2 (versionCode 4) — 2026-12-27
+
+### Added
+- **Allergies and foods someone doesn't like**, per person (More → Household). Recipes that mention them are flagged on the review screen when you import, on the recipe page, and with a badge in the recipe grid. "Add from a file" reports how many new recipes were flagged. Allergy groups such as dairy, gluten/wheat, egg, peanuts, tree nuts, shellfish, fish, soy and sesame also catch related ingredients (cheese and butter for dairy, flour tortillas and soy sauce for gluten). This only reads the recipe's words, so always check labels.
+- **Recipe photos for recipes that have a link but no photo** (starter recipes, recipes added from a file). They're fetched in the background, using the same rules as link import. Sites that ask not to have their images indexed are skipped. Also: More → Get recipe photos, and a "Get photo from recipe page" button on each recipe.
+
+### Fixed
+- Screen headers no longer draw under the phone's status bar (clock and icons).
+
+### Data
+- Database version 3: adds allergies and dislikes to household members. Upgrades keep your data. Backups and CSV exports include the new fields.
+
 ## 0.2.1 (versionCode 3) — 2026-12-27
 
 ### Added

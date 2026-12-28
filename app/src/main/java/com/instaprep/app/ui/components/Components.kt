@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -199,3 +200,64 @@ fun RecipeEntity.shortStats(): String = listOfNotNull(
 ).joinToString(" · ")
 
 fun String.toLines(): List<String> = lines().map { it.trim() }.filter { it.isNotEmpty() }
+
+/**
+ * Allergy and dislike warnings for a recipe. Allergies use the error colors; dislikes are softer.
+ * [showAllClear] adds a quiet "no matches" line (used while reviewing an import).
+ */
+@Composable
+fun DietWarnings(
+    issues: List<com.instaprep.app.domain.DietIssue>,
+    anyoneHasLists: Boolean,
+    modifier: Modifier = Modifier,
+    showAllClear: Boolean = false,
+) {
+    val allergies = issues.filter { it.kind == com.instaprep.app.domain.DietIssue.Kind.ALLERGY }
+    val dislikes = issues.filter { it.kind == com.instaprep.app.domain.DietIssue.Kind.DISLIKE }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (allergies.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Text("  Allergy warning", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    }
+                    allergies.forEach { issue ->
+                        Text("${issue.label()}: ${issue.found.joinToString("; ")}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        "Checked against the recipe's words only. Always read labels: broth, sauces and mixes can contain allergens.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+        if (dislikes.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Not everyone's favorite", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    dislikes.forEach { issue ->
+                        Text("${issue.label()}: ${issue.found.joinToString("; ")}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        if (showAllClear && issues.isEmpty() && anyoneHasLists) {
+            Text(
+                "No household allergies or disliked foods found in this recipe's ingredients. Still check labels.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

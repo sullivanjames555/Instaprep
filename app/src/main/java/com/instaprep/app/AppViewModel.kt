@@ -15,12 +15,15 @@ import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Repository
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.ThemeMode
+import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.DietIssue
 import com.instaprep.app.domain.GroceryBuilder
 import com.instaprep.app.domain.GrocerySection
 import com.instaprep.app.domain.PlannedMeal
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.importer.ImageStore
 import com.instaprep.app.importer.OcrHelper
+import com.instaprep.app.importer.PhotoFetcher
 import com.instaprep.app.importer.RecipeParser
 import com.instaprep.app.importer.SafeFetcher
 import kotlinx.coroutines.Dispatchers
@@ -80,9 +83,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Text or a link shared into the app from another app (for example Chrome). */
     var sharedText by mutableStateOf<String?>(null)
 
-    init {
-        viewModelScope.launch(Dispatchers.IO) { repo.seedIfNeeded() }
+    // ---------- Recipe photos ----------
+    /** Message from the last "Get recipe photos" run, shown on the backup screen. */
+    var photoStatus by mutableStateOf<String?>(null)
+    var photosRunning by mutableStateOf(false)
+        private set
+
+    /**
+     * Downloads the main photo for recipes with a source link and no photo. Runs quietly in the
+     * background after start-up and after adding or restoring a file; [retryAll] is the manual button.
+     */
+    fun fillMissingPhotos(retryAll: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            photosRunning = true
+            val summary = PhotoFetcher.fillMissing(getApplication(), repo, retryAll)
+            photosRunning = false
+            if (retryAll) photoStatus = summary.text()
+        }
     }
+
+    /** Gets the photo for one recipe (button on the recipe page). Returns a message to show. */
+    suspend fun fetchPhoto(recipe: RecipeEntity): String =
+        when (val o = PhotoFetcher.fetch(getApplication(), repo, recipe)) {
+            is PhotoFetcher.Outcome.Saved -> "Photo added."
+            PhotoFetcher.Outcome.NoPhoto -> "That site doesn't offer a photo InstaPrep can use. You can add your own with Edit."
+            is PhotoFetcher.Outcome.Failed -> o.message
+        }
+
+    /** Allergy and dislike warnings for a recipe, checked against everyone in the household. */
+    fun dietIssues(title: String, ingredients: List<String>): List<DietIssue> =
+        DietCheck.check(title, ingredients, members.value)
 
     fun recipe(id: Long): Flow<RecipeEntity?> = repo.recipe(id)
 
@@ -277,12 +307,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val snapshot = BackupManager.restore(getApplication(), repo, uri)
         themeMode = repo.settings.themeMode
         snapshot.recipes.size
-    }
+    }.also { if (it.isSuccess) fillMissingPhotos() }
 
     /** Adds a backup or JSON export's recipes, meals and people without replacing anything. */
     suspend fun addFromFile(uri: Uri): Result<String> = runCatching {
         BackupManager.merge(getApplication(), repo, uri).summary()
-    }
+    }.also { if (it.isSuccess) fillMissingPhotos() }
 
     suspend fun exportJson(): Result<File> = runCatching { BackupManager.exportJson(getApplication(), repo) }
 
@@ -298,6 +328,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 file.inputStream().use { it.copyTo(out) }
             } ?: throw IllegalStateException("Couldn't write the file.")
             Unit
+        }
+    }
+
+    // Runs last, after every property above is initialized (the coroutine reads some of them).
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.seedIfNeeded()
+            fillMissingPhotos()
         }
     }
 }

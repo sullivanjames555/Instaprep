@@ -210,8 +210,8 @@ object BackupManager {
                 s.plan.map { listOf(it.date, it.slot, titles[it.recipeId] ?: "", it.servings, it.locked) },
             ))
             zip.putText("household.csv", Csv.table(
-                listOf("name", "portion", "calorie_target", "protein_target_g", "carb_target_g"),
-                s.members.map { listOf(it.name, it.portion, it.calorieTarget, it.proteinTarget, it.carbTarget) },
+                listOf("name", "portion", "calorie_target", "protein_target_g", "carb_target_g", "allergies", "dislikes"),
+                s.members.map { listOf(it.name, it.portion, it.calorieTarget, it.proteinTarget, it.carbTarget, it.allergies, it.dislikes) },
             ))
             zip.putText("grocery_list_$groceryWeek.csv", Csv.table(
                 listOf("section", "item", "amount", "meals", "checked"),
@@ -337,10 +337,12 @@ object JsonMapping {
     private fun member(m: HouseholdMemberEntity) = JSONObject().put("id", m.id).put("name", m.name).put("portion", m.portion)
         .put("calorieTarget", m.calorieTarget ?: JSONObject.NULL).put("proteinTarget", m.proteinTarget ?: JSONObject.NULL)
         .put("carbTarget", m.carbTarget ?: JSONObject.NULL)
+        .put("allergies", m.allergies ?: JSONObject.NULL).put("dislikes", m.dislikes ?: JSONObject.NULL)
 
     private fun memberFrom(o: JSONObject) = HouseholdMemberEntity(
         id = o.optLong("id"), name = o.optString("name"), portion = o.optDouble("portion", 1.0),
         calorieTarget = o.optNullableInt("calorieTarget"), proteinTarget = o.optNullableInt("proteinTarget"),
         carbTarget = o.optNullableInt("carbTarget"),
+        allergies = o.optNullableString("allergies"), dislikes = o.optNullableString("dislikes"),
     )
 }

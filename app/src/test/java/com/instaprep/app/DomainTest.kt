@@ -216,3 +216,69 @@ class MergeRulesTest {
         assertTrue(com.instaprep.app.domain.MergeRules.isNewMember(HouseholdMemberEntity(name = "Wife", portion = 1.0), people))
     }
 }
+
+class DietCheckTest {
+    private fun person(name: String, allergies: String? = null, dislikes: String? = null) =
+        HouseholdMemberEntity(name = name, allergies = allergies, dislikes = dislikes)
+
+    private val dietCheck = com.instaprep.app.domain.DietCheck
+    private val allergy = com.instaprep.app.domain.DietIssue.Kind.ALLERGY
+    private val dislike = com.instaprep.app.domain.DietIssue.Kind.DISLIKE
+
+    @Test
+    fun dairyGroupCatchesCheeseButNotPeanutButter() {
+        assertTrue(dietCheck.matches("1 cup shredded cheddar cheese", "dairy", useGroups = true))
+        assertTrue(dietCheck.matches("2 Tbsp butter", "dairy", useGroups = true))
+        assertFalse(dietCheck.matches("2 Tbsp creamy peanut butter", "dairy", useGroups = true))
+        assertFalse(dietCheck.matches("1 can coconut milk", "dairy", useGroups = true))
+    }
+
+    @Test
+    fun pluralsAndYEndings() {
+        assertTrue(dietCheck.matches("1 lb medium shrimp", "shellfish", useGroups = true))
+        assertTrue(dietCheck.matches("2 anchovies", "fish", useGroups = true))
+        assertTrue(dietCheck.matches("8 oz mushrooms, sliced", "mushroom", useGroups = false))
+        assertTrue(dietCheck.matches("1 mushroom", "mushrooms", useGroups = false))
+    }
+
+    @Test
+    fun wordBoundariesAvoidFalseMatches() {
+        assertFalse(dietCheck.matches("1 eggplant, diced", "egg", useGroups = true))
+        assertFalse(dietCheck.matches("1 butternut squash", "dairy", useGroups = true))
+        assertTrue(dietCheck.matches("2 large eggs", "eggs", useGroups = true))
+    }
+
+    @Test
+    fun glutenFlagsFlourTortillasNotCornTortillas() {
+        assertTrue(dietCheck.matches("6 flour tortillas", "gluten", useGroups = true))
+        assertFalse(dietCheck.matches("6 corn tortillas", "gluten", useGroups = true))
+        assertTrue(dietCheck.matches("1/4 cup reduced sodium soy sauce", "gluten", useGroups = true))
+    }
+
+    @Test
+    fun dislikesMatchLiterallyNotByGroup() {
+        // Someone who dislikes "fish" isn't warned about tuna; an allergy to fish is.
+        assertFalse(dietCheck.matches("1 can tuna", "fish", useGroups = false))
+        assertTrue(dietCheck.matches("1 can tuna", "fish", useGroups = true))
+    }
+
+    @Test
+    fun checkGroupsPeopleAndListsAllergiesFirst() {
+        val issues = dietCheck.check(
+            "Coleslaw Chicken Sandwich",
+            listOf("2 cups coleslaw mix", "1 lb chicken", "4 brioche buns", "2 Tbsp peanut butter"),
+            listOf(person("James", dislikes = "coleslaw"), person("Mia", allergies = "Peanuts", dislikes = "coleslaw")),
+        )
+        assertEquals(2, issues.size)
+        assertEquals(allergy, issues[0].kind)
+        assertEquals(listOf("Mia"), issues[0].people)
+        assertEquals(dislike, issues[1].kind)
+        assertEquals(listOf("James", "Mia"), issues[1].people)
+        assertTrue(issues[1].found.any { it.contains("Coleslaw") })
+    }
+
+    @Test
+    fun parseListSplitsAndCleans() {
+        assertEquals(listOf("peanuts", "tree nuts", "shellfish"), dietCheck.parseList(" Peanuts,tree  nuts; shellfish, ,peanuts"))
+    }
+}

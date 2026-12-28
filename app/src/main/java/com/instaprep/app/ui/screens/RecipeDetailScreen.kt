@@ -67,12 +67,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.Image
+import kotlinx.coroutines.launch
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.toShareText
+import com.instaprep.app.domain.DietCheck
 import com.instaprep.app.domain.Quantities
 import com.instaprep.app.domain.Weeks
+import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.ui.components.Pill
 import com.instaprep.app.ui.components.RecipeImage
 import com.instaprep.app.ui.components.Stepper
@@ -90,6 +96,10 @@ fun RecipeDetailScreen(
     val flow = remember(id) { vm.recipe(id) }
     val recipe by flow.collectAsState(initial = null)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val members by vm.members.collectAsState()
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoMessage by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var showAddToPlan by remember { mutableStateOf(false) }
     val checked = remember(id) { mutableStateListOf<Int>() }
@@ -174,6 +184,31 @@ fun RecipeDetailScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(r.sourceName?.let { "Original recipe · $it" } ?: "Original recipe")
                     }
+                }
+                if (r.imagePath == null && !r.sourceUrl.isNullOrBlank()) {
+                    OutlinedButton(
+                        onClick = {
+                            photoBusy = true
+                            scope.launch {
+                                photoMessage = vm.fetchPhoto(r)
+                                photoBusy = false
+                            }
+                        },
+                        enabled = !photoBusy,
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (photoBusy) "Getting photo…" else "Get photo from recipe page")
+                    }
+                }
+                photoMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val issues = remember(r, members) { DietCheck.check(r.title, r.ingredients, members) }
+                if (issues.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    DietWarnings(issues, anyoneHasLists = true)
                 }
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

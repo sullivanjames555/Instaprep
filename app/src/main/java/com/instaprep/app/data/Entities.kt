@@ -81,6 +81,10 @@ data class HouseholdMemberEntity(
     val calorieTarget: Int? = null,
     val proteinTarget: Int? = null,
     val carbTarget: Int? = null,
+    /** Comma-separated, as typed: "peanuts, shellfish". Checked against recipes. */
+    val allergies: String? = null,
+    /** Comma-separated foods this person doesn't like: "mushrooms, coleslaw". */
+    val dislikes: String? = null,
 )
 
 /** Checked state of a generated grocery line for a given week. */

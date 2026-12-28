@@ -12,6 +12,10 @@ data class MergeResult(
     val mealsAdded: Int,
     val mealsSkipped: Int,
     val peopleAdded: Int,
+    /** New recipes that mention something on someone's allergy list. */
+    val allergyMatches: Int = 0,
+    /** New recipes that mention a food someone doesn't like. */
+    val dislikeMatches: Int = 0,
 ) {
     fun summary(): String = buildList {
         add("$recipesAdded new recipe${if (recipesAdded == 1) "" else "s"}")
@@ -19,7 +23,9 @@ data class MergeResult(
         add("$mealsAdded meal${if (mealsAdded == 1) "" else "s"} added to the plan")
         if (mealsSkipped > 0) add("$mealsSkipped already planned")
         if (peopleAdded > 0) add("$peopleAdded ${if (peopleAdded == 1) "person" else "people"} added")
-    }.joinToString(", ") + "."
+    }.joinToString(", ") + "." +
+        (if (allergyMatches > 0) " Allergy warning: $allergyMatches new recipe${if (allergyMatches == 1) "" else "s"} may contain something on someone's allergy list. Open them to see what." else "") +
+        (if (dislikeMatches > 0) " $dislikeMatches new recipe${if (dislikeMatches == 1) " has" else "s have"} a food someone doesn't like." else "")
 }
 
 /**

@@ -21,6 +21,11 @@ class Settings(context: Context) {
         get() = prefs.getLong(KEY_LAST_BACKUP, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_BACKUP, value).apply()
 
+    /** Recipe links whose sites offered no usable photo, so automatic photo fetching skips them. */
+    var photoNotAvailable: Set<String>
+        get() = prefs.getStringSet(KEY_NO_PHOTO, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_NO_PHOTO, value.toSet()).apply()
+
     fun toJson(): JSONObject = JSONObject().put(KEY_THEME, themeMode.name)
 
     fun applyJson(json: JSONObject) {
@@ -33,5 +38,6 @@ class Settings(context: Context) {
         const val KEY_THEME = "theme"
         const val KEY_SEEDED = "seeded"
         const val KEY_LAST_BACKUP = "last_backup_at"
+        const val KEY_NO_PHOTO = "photo_not_available"
     }
 }
