@@ -43,6 +43,7 @@ import com.instaprep.app.ui.screens.MoreScreen
 import com.instaprep.app.ui.screens.PlanScreen
 import com.instaprep.app.ui.screens.RecipeDetailScreen
 import com.instaprep.app.ui.screens.RecipesScreen
+import com.instaprep.app.ui.screens.RemindersScreen
 import com.instaprep.app.ui.screens.ShopScreen
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
@@ -125,10 +126,12 @@ fun InstaPrepApp(vm: AppViewModel) {
                     vm = vm,
                     onHousehold = { nav.navigate("household") },
                     onBackup = { nav.navigate("backup") },
+                    onReminders = { nav.navigate("reminders") },
                 )
             }
             composable("household") { HouseholdScreen(vm = vm, onBack = { nav.popBackStack() }) }
             composable("backup") { BackupScreen(vm = vm, onBack = { nav.popBackStack() }) }
+            composable("reminders") { RemindersScreen(onBack = { nav.popBackStack() }) }
             composable(
                 route = "recipe/{id}",
                 arguments = listOf(navArgument("id") { type = NavType.LongType }),

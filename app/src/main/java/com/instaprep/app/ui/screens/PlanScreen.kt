@@ -57,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.ui.components.SnackSuggestions
+import com.instaprep.app.domain.SnackSuggest
 import com.instaprep.app.ui.components.ServingsEatenDialog
 import com.instaprep.app.ui.components.PersonPicker
 import com.instaprep.app.ui.components.IntakeSummary
@@ -169,6 +171,18 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
                 if (dayEntries.isNotEmpty()) {
                     PersonPicker(members, who.id, onPick = { vm.track(it) })
                     val intake = Intake.forDay(dayIso, who.id, who.portion, dayEntries, eaten, byId)
+                    val left = SnackSuggest.caloriesLeft(who.calorieTarget, intake)
+                    if (left != null && !day.isBefore(today)) {
+                        AppCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            SnackSuggestions(
+                                left = left,
+                                suggestions = SnackSuggest.suggest(recipes, left, dayEntries.map { it.recipeId }.toSet()),
+                                onAdd = { vm.addToPlan(it, day, Slot.SNACK, servings = 1) },
+                                onOpen = onOpenRecipe,
+                                modifier = Modifier.padding(14.dp),
+                            )
+                        }
+                    }
                     if (intake.eatenEntryIds.isNotEmpty()) {
                         AppCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             IntakeSummary(intake, who, modifier = Modifier.padding(14.dp))

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
@@ -33,19 +34,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.reminders.Reminders
 import com.instaprep.app.BuildConfig
 import com.instaprep.app.data.ThemeMode
 import com.instaprep.app.ui.components.AppCard
 import com.instaprep.app.ui.components.EyebrowText
 
 @Composable
-fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit) {
+fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, onReminders: () -> Unit) {
     val members by vm.members.collectAsState()
     val servings by vm.defaultServings.collectAsState()
     val context = LocalContext.current
@@ -91,6 +94,16 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit) 
                         else -> "$missing recipes with a link have no photo yet. Tap to get the main photo from each page"
                     },
                     onClick = { if (!vm.photosRunning) vm.fillMissingPhotos(retryAll = true) },
+                )
+            }
+            item {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val on = remember { Reminders.load(context).enabled }
+                NavRow(
+                    icon = Icons.Filled.NotificationsActive,
+                    title = "Meal reminders",
+                    subtitle = if (on) "On. Change times, days or turn them off" else "Off. Get a notification at meal times",
+                    onClick = onReminders,
                 )
             }
             item {

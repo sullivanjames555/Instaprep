@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.ui.components.SnackSuggestions
+import com.instaprep.app.domain.SnackSuggest
 import com.instaprep.app.ui.components.ServingsEatenDialog
 import com.instaprep.app.ui.components.PersonPicker
 import com.instaprep.app.ui.components.IntakeSummary
@@ -208,6 +210,19 @@ fun HomeScreen(
                         }
                         if (todays.isNotEmpty()) {
                             IntakeSummary(intake, who, onDark = true, modifier = Modifier.padding(top = 4.dp))
+                        }
+                        val left = SnackSuggest.caloriesLeft(who.calorieTarget, intake)
+                        if (left != null && todays.isNotEmpty()) {
+                            val picks = remember(recipes, left.whole(), todays) {
+                                SnackSuggest.suggest(recipes, left, todays.map { it.recipeId }.toSet())
+                            }
+                            SnackSuggestions(
+                                left = left,
+                                suggestions = picks,
+                                onAdd = { vm.addToPlan(it, today, Slot.SNACK, servings = 1) },
+                                onOpen = onOpenRecipe,
+                                onDark = true,
+                            )
                         }
                     }
                 }

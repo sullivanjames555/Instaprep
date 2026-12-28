@@ -2,6 +2,12 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.6 (versionCode 8) — 2026-12-28
+
+### Added
+- **Snack suggestions** on Home and in Plan. The app works out the calories the tracked person has left after today's planned meals and what they've eaten, then suggests snack and dessert recipes that fit, most protein first. "Add" puts one on that day's Snack & dessert slot. Needs a calorie target (More → Household).
+- **Meal reminders** (More → Meal reminders), off until you turn them on. Each meal has its own time and switch (default breakfast 7:30, lunch 12:00, dinner 5:30; snack off), and you choose which days. The notification shows what's planned and not yet checked off, and it skips meals already checked off. **Ate it** on the notification checks the meal off. Reminders are set again after the phone restarts. Android may deliver them a few minutes late.
+
 ## 0.2.5 (versionCode 7) — 2026-12-28
 
 ### Added

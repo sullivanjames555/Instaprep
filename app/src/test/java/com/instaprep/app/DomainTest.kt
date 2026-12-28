@@ -374,3 +374,43 @@ class ServingSizeTest {
         assertNull(RecipeParser.servingSizeFrom("", "4"))
     }
 }
+
+class ReminderScheduleTest {
+    private val s = com.instaprep.app.reminders.ReminderSchedule(enabled = true)
+
+    @Test
+    fun nextIsTheNextEnabledMealToday() {
+        val now = java.time.LocalDateTime.of(2027, 1, 4, 10, 0) // a Monday
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 4, 12, 0) to com.instaprep.app.data.Slot.LUNCH, s.next(now))
+    }
+
+    @Test
+    fun rollsToTomorrowAndSkipsDaysOff() {
+        val now = java.time.LocalDateTime.of(2027, 1, 8, 20, 0) // Friday evening
+        val weekdays = s.copy(days = setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.FRIDAY))
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 11, 7, 30), weekdays.next(now)?.first)
+    }
+
+    @Test
+    fun offMeansNoReminder() {
+        assertNull(s.copy(enabled = false).next(java.time.LocalDateTime.of(2027, 1, 4, 6, 0)))
+        val noSlots = s.copy(slots = s.slots.mapValues { it.value.copy(enabled = false) })
+        assertNull(noSlots.next(java.time.LocalDateTime.of(2027, 1, 4, 6, 0)))
+    }
+}
+
+class SnackSuggestTest {
+    private fun snack(id: Long, cal: Double?, protein: Double, cat: String = "Snack") =
+        RecipeEntity(id = id, title = "S$id", calories = cal, protein = protein, category = cat)
+
+    @Test
+    fun picksSnacksAndDessertsThatFitMostProteinFirst() {
+        val recipes = listOf(
+            snack(1, 150.0, 20.0), snack(2, 300.0, 25.0, "Dessert"), snack(3, 500.0, 40.0),
+            snack(4, null, 30.0), snack(5, 200.0, 10.0, "Dinner"), snack(6, 120.0, 12.0),
+        )
+        val picks = com.instaprep.app.domain.SnackSuggest.suggest(recipes, 320.0, plannedToday = setOf(6L))
+        assertEquals(listOf(2L, 1L), picks.map { it.id })
+        assertTrue(com.instaprep.app.domain.SnackSuggest.suggest(recipes, 40.0, emptySet()).isEmpty())
+    }
+}

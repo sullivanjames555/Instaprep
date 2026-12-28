@@ -1,6 +1,9 @@
 package com.instaprep.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -139,6 +142,53 @@ private fun Bar(label: String, value: Double, target: Int?, unit: String, conten
                 color = if (value > target * 1.05) MaterialTheme.colorScheme.secondary else content,
                 trackColor = track,
             )
+        }
+    }
+}
+
+/**
+ * "Room for about 420 cal today" with snacks or desserts that fit; [onAdd] puts one on today's plan.
+ * Shown only when the person has a calorie target.
+ */
+@Composable
+fun SnackSuggestions(
+    left: Double,
+    suggestions: List<com.instaprep.app.data.RecipeEntity>,
+    onAdd: (com.instaprep.app.data.RecipeEntity) -> Unit,
+    onOpen: (Long) -> Unit,
+    onDark: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val content = if (onDark) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            when {
+                left < 60 -> "Today's planned meals use up the calorie target, so no snack suggestions."
+                suggestions.isEmpty() -> "Room for about ${left.whole()} cal, but no snacks or desserts in your library fit. Add some with listed calories."
+                else -> "Room for about ${left.whole()} cal after today's meals. Snacks that fit:"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = content.copy(alpha = 0.85f),
+        )
+        suggestions.forEach { r ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onOpen(r.id) }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(r.title, style = MaterialTheme.typography.bodyMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(r.calories?.let { "${it.whole()} cal" }, r.protein?.let { "${it.whole()} g protein" }, r.categoryOrDefault)
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = content.copy(alpha = 0.75f),
+                    )
+                }
+                TextButton(onClick = { onAdd(r) }) { Text("Add", color = content) }
+            }
         }
     }
 }

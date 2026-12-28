@@ -2,6 +2,7 @@ package com.instaprep.app
 
 import android.content.Intent
 import android.os.Bundle
+import com.instaprep.app.reminders.Reminders
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +22,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleShare(intent)
+        Reminders.createChannel(this)
+        Reminders.reschedule(this)
         setContent {
             val dark = isDark(vm.themeMode)
             val view = LocalView.current
