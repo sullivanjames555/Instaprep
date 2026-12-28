@@ -219,13 +219,14 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
 
     swapFor?.let { entry ->
         val swapSlot = Slot.of(entry.slot)
-        RecipePickerSheet(
-            recipes = recipes,
-            preferredCategory = swapSlot.category,
+        MealPickerSheet(
+            vm = vm,
             title = "Swap ${swapSlot.label.lowercase()} · ${Weeks.dayShort(day)} ${day.dayOfMonth}",
+            actionLabel = "Swap it in",
+            preferredCategory = swapSlot.category,
             onDismiss = { swapFor = null },
-            onPick = { recipe ->
-                vm.swapEntry(entry, recipe)
+            onPick = { id, servings ->
+                vm.swapEntry(entry, id, servings)
                 swapFor = null
             },
         )
@@ -241,13 +242,14 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
 
     val slot = pickerSlot
     if (slot != null) {
-        RecipePickerSheet(
-            recipes = recipes,
+        MealPickerSheet(
+            vm = vm,
+            title = "Add to ${slot.label} · ${Weeks.dayShort(day)} ${day.dayOfMonth}",
+            actionLabel = "Add to ${slot.label.lowercase()}",
             preferredCategory = slot.category,
-            title = "${slot.label} · ${Weeks.dayShort(day)} ${day.dayOfMonth}",
             onDismiss = { pickerSlot = null },
-            onPick = { recipe ->
-                vm.addToPlan(recipe, day, slot)
+            onPick = { id, servings ->
+                vm.addToPlan(id, day, slot, servings)
                 pickerSlot = null
             },
         )
@@ -349,72 +351,6 @@ private fun SlotCard(
                             }
                         }
                         Stepper(value = entry.servings, onChange = { onUpdate(entry.copy(servings = it)) })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun RecipePickerSheet(
-    recipes: List<RecipeEntity>,
-    preferredCategory: String?,
-    title: String,
-    onDismiss: () -> Unit,
-    onPick: (RecipeEntity) -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var query by remember { mutableStateOf("") }
-    val sorted = remember(recipes, query, preferredCategory) {
-        recipes
-            .filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
-            .sortedWith(
-                compareByDescending<RecipeEntity> {
-                    it.categoryOrDefault == preferredCategory ||
-                        (preferredCategory == Categories.SNACK && it.categoryOrDefault == Categories.DESSERT)
-                }
-                    .thenByDescending { it.favorite }
-                    .thenBy { it.title.lowercase() },
-            )
-    }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.fillMaxHeight(0.92f).padding(horizontal = 16.dp)) {
-            Text("Add to $title", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search recipes") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-            )
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(sorted, key = { it.id }) { recipe ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { onPick(recipe) }
-                            .padding(vertical = 8.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RecipeImage(
-                            recipe.imagePath, recipe.title,
-                            Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)), maxSize = 200, letterSize = 20.dp,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                listOf(recipe.categoryOrDefault, recipe.shortStats()).filter { it.isNotBlank() }.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
             }

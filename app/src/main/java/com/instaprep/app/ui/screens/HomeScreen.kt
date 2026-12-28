@@ -315,13 +315,14 @@ fun HomeScreen(
 
     swapFor?.let { entry ->
         val slot = Slot.of(entry.slot)
-        RecipePickerSheet(
-            recipes = recipes,
-            preferredCategory = slot.category,
+        MealPickerSheet(
+            vm = vm,
             title = "Swap ${slot.label.lowercase()} · today",
+            actionLabel = "Swap it in",
+            preferredCategory = slot.category,
             onDismiss = { swapFor = null },
-            onPick = { recipe ->
-                vm.swapEntry(entry, recipe)
+            onPick = { id, servings ->
+                vm.swapEntry(entry, id, servings)
                 swapFor = null
             },
         )

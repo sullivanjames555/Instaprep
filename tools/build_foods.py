@@ -1,11 +1,11 @@
 """
-Builds app/src/main/assets/usda_foods.json.gz from USDA FoodData Central SR Legacy (public domain, CC0).
+Builds app/src/main/assets/usda_foods.json from USDA FoodData Central SR Legacy (public domain, CC0).
 
 Run by .github/workflows/food-data.yml, which downloads the official CSV zip. Output, per food:
 [fdc_id, name, category_index, kcal, protein_g, carbs_g, fat_g, fiber_g, sugar_g, [[portion_label, grams], ...]]
 Nutrients are per 100 g; portions are the household measures USDA lists (e.g. "1 medium (3" dia)", 182 g).
 """
-import csv, gzip, io, json, sys, zipfile
+import csv, io, json, sys, zipfile
 
 src, out = sys.argv[1], sys.argv[2]
 z = zipfile.ZipFile(src)
@@ -71,7 +71,8 @@ for fid, f in foods.items():
 rows.sort(key=lambda r: r[1])
 data = {"source": "USDA FoodData Central, SR Legacy (April 2018). Public domain (CC0).", "categories": cat_list, "foods": rows}
 raw = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode()
-with gzip.open(out, "wb", compresslevel=9) as g:
+# Plain JSON, not .gz: Android's build tools unpack and rename .gz assets, which breaks opening them by name.
+with open(out, "wb") as g:
     g.write(raw)
 print(f"{len(rows)} foods, {len(raw)//1024} KB raw")
 for r in rows:

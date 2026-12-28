@@ -17,15 +17,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download USDA SR Legacy (CSV)
         run: curl -fsSL -o /tmp/sr.zip https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip
-      - name: Build usda_foods.json.gz
+      - name: Build usda_foods.json
         run: |
           mkdir -p app/src/main/assets
-          python3 tools/build_foods.py /tmp/sr.zip app/src/main/assets/usda_foods.json.gz
+          python3 tools/build_foods.py /tmp/sr.zip app/src/main/assets/usda_foods.json
       - name: Commit
         run: |
           git config user.name "instaprep-bot"
           git config user.email "instaprep-bot@users.noreply.github.com"
-          git add app/src/main/assets/usda_foods.json.gz
+          git add app/src/main/assets/usda_foods.json
           git diff --cached --quiet || git commit -m "Update built-in USDA food list"
           git pull --rebase origin main
           git push origin HEAD:main

@@ -2,6 +2,23 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.8 (versionCode 10) — 2026-12-28
+
+### Fixed
+- **Crash when typing in food search** ("Add a food" and "Log something"). Android's build tools renamed the built-in food list inside the app, so opening it failed. A problem reading the list now shows a message instead of closing the app.
+- Backing out of the barcode scanner no longer says the scanner isn't available.
+- "Checking off for" wraps onto a second line for bigger households instead of squashing the last person.
+- "Get recipe photos" skips simple foods, which have no recipe page.
+
+### Added
+- **Add snacks and simple foods to any meal.** The plan's Add and Swap sheets now have All, Recipes, and Snacks & foods. Search finds your foods, everyday foods, the USDA list and packaged foods alongside recipes, and there's a barcode button. Choose the portion and how many before adding.
+- **Everyday foods with plain names** (Apple, String cheese, Egg, hard-boiled…) come first, with a normal portion already picked. Shown before you type, too.
+- Better matching: "eggs" finds eggs instead of eggplant, and plurals and singulars both work.
+- Allergy and dislike warnings when adding a food.
+
+### Development
+- Each build now runs the app on an emulator (main screens, food search, planning, logging and upgrading a 0.1 database). A failure stops the release. Screenshots go to the `ui-screenshots` branch.
+
 ## 0.2.7 (versionCode 9) — 2026-12-28
 
 ### Added

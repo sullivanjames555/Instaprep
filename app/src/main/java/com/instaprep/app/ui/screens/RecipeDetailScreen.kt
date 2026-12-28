@@ -209,7 +209,7 @@ fun RecipeDetailScreen(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     PhotoButtons(picker, enabled = !photoBusy)
-                    if (r.imagePath == null && !r.sourceUrl.isNullOrBlank()) {
+                    if (!r.isFood && r.imagePath == null && !r.sourceUrl.isNullOrBlank()) {
                         TextButton(
                             onClick = {
                                 photoBusy = true

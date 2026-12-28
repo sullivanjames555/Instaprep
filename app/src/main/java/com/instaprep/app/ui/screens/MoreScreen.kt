@@ -91,7 +91,7 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, 
                 }
             }
             item {
-                val missing = vm.recipes.collectAsState().value.count { it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
+                val missing = vm.recipes.collectAsState().value.count { !it.isFood && it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
                 NavRow(
                     icon = Icons.Filled.Image,
                     title = "Get recipe photos",

@@ -68,18 +68,24 @@ fun ServingsEatenDialog(who: String, current: Double, onPick: (Double) -> Unit, 
     )
 }
 
-/** "Tracking: James · Wife": whose check-offs are shown. Hidden with fewer than two people. */
+/** "Checking off for": whose check-offs are shown. Hidden with fewer than two people; wraps for bigger households. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PersonPicker(members: List<HouseholdMemberEntity>, trackedId: Long, onPick: (Long) -> Unit, onDark: Boolean = false) {
     if (members.size < 2) return
     val content = if (onDark) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Checking off for", style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.8f))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Checking off for",
+            style = MaterialTheme.typography.labelMedium,
+            color = content.copy(alpha = 0.8f),
+            modifier = Modifier.align(Alignment.CenterVertically),
+        )
         members.forEach { m ->
             FilterChip(
                 selected = m.id == trackedId,
                 onClick = { onPick(m.id) },
-                label = { Text(m.name) },
+                label = { Text(m.name, maxLines = 1, softWrap = false) },
                 colors = if (onDark) {
                     FilterChipDefaults.filterChipColors(
                         labelColor = content,

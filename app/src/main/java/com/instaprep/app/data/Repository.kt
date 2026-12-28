@@ -45,7 +45,7 @@ class Repository(private val context: Context) {
     fun recipe(id: Long): Flow<RecipeEntity?> = recipes.byId(id)
     suspend fun recipeOnce(id: Long): RecipeEntity? = recipes.allOnce().firstOrNull { it.id == id }
     suspend fun recipesMissingPhoto(): List<RecipeEntity> =
-        recipes.allOnce().filter { it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
+        recipes.allOnce().filter { !it.isFood && it.imagePath == null && !it.sourceUrl.isNullOrBlank() }
     suspend fun findBySourceUrl(url: String): RecipeEntity? = recipes.bySourceUrl(url)
     suspend fun saveRecipe(recipe: RecipeEntity): Long = recipes.upsert(recipe.copy(updatedAt = System.currentTimeMillis()))
 

@@ -2,6 +2,7 @@ package com.instaprep.app
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +36,7 @@ import com.instaprep.app.importer.OcrHelper
 import com.instaprep.app.importer.PhotoFetcher
 import com.instaprep.app.importer.RecipeParser
 import com.instaprep.app.importer.SafeFetcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +62,14 @@ data class Tracked(
     val calorieTarget: Int?,
     val proteinTarget: Int?,
     val carbTarget: Int?,
+)
+
+/** Results for a food search: your foods, everyday foods with plain names, and more from USDA's list. */
+data class FoodMatches(
+    val mine: List<RecipeEntity> = emptyList(),
+    val everyday: List<FoodHit> = emptyList(),
+    val more: List<FoodHit> = emptyList(),
+    val listProblem: Boolean = false,
 )
 
 sealed interface LinkImport {
@@ -329,12 +339,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun addToPlan(recipe: RecipeEntity, date: LocalDate, slot: Slot, servings: Int? = null) {
+        addToPlan(recipe.id, date, slot, servings)
+    }
+
+    /** Adds a recipe or food to a meal; [servings] defaults to the household's usual number. */
+    fun addToPlan(recipeId: Long, date: LocalDate, slot: Slot, servings: Int?) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.savePlanEntry(
                 PlanEntryEntity(
                     date = Weeks.iso(date),
                     slot = slot.name,
-                    recipeId = recipe.id,
+                    recipeId = recipeId,
                     servings = servings ?: defaultServings.value,
                 ),
             )
@@ -350,8 +365,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Puts another recipe in a planned slot, e.g. a dessert instead of the planned snack. */
-    fun swapEntry(entry: PlanEntryEntity, recipe: RecipeEntity) {
-        viewModelScope.launch(Dispatchers.IO) { repo.swapPlanEntry(entry, recipe.id) }
+    fun swapEntry(entry: PlanEntryEntity, recipeId: Long, servings: Int? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.swapPlanEntry(if (servings == null) entry else entry.copy(servings = servings), recipeId)
+        }
     }
 
     // ---------- Simple foods ----------
@@ -369,13 +386,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Checks a key with one small USDA search. */
     suspend fun testUsdaKey(): Result<Int> = runCatching { UsdaOnline.search("apple").size }
-    /** Your saved foods matching [query], then common foods from the built-in USDA list. */
-    suspend fun searchFoods(query: String): Pair<List<RecipeEntity>, List<FoodHit>> {
+
+    /**
+     * Your saved foods matching [query], then the built-in list: everyday foods (all of them when
+     * the query is blank) and more USDA entries. A problem reading the list never crashes the
+     * screen; it's reported in [FoodMatches.listProblem] and your own foods still show.
+     */
+    suspend fun searchFoods(query: String): FoodMatches {
         val q = query.trim()
-        val mine = recipes.value.filter { it.isFood && (q.isEmpty() || it.title.contains(q, ignoreCase = true)) }
+        val saved = recipes.value.filter { it.isFood }
+        val mine = saved.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
             .sortedWith(compareByDescending<RecipeEntity> { it.favorite }.thenBy { it.title.lowercase() })
-        val common = if (q.length < 2) emptyList() else FoodDatabase.search(getApplication(), q)
-        return mine to common
+        val common = try {
+            FoodDatabase.search(getApplication(), q)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("InstaPrep", "Couldn't read the built-in food list", e)
+            return FoodMatches(mine, emptyList(), emptyList(), listProblem = true)
+        }
+        // Don't list a food twice when it's already one of yours.
+        val have = mine.mapNotNull { FoodInfo.fromJson(it.foodInfo) }
+            .filter { it.source == FoodInfo.SOURCE_USDA }.mapNotNull { it.ref }.toSet()
+        return FoodMatches(mine, common.everyday.filter { it.info.ref !in have }, common.more.filter { it.info.ref !in have })
     }
 
     /**

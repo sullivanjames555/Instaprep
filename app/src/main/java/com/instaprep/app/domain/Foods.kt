@@ -115,10 +115,16 @@ object FoodRecipes {
         }
     }
 
-    /** "1 medium (3" dia)" + "apple" → "1 medium apple" (sizes in brackets dropped). */
+    /** "1 medium (3" dia)" + "apple" → "1 medium apple"; "1 bar" + "granola bar" → "1 granola bar". */
     fun groceryLine(portion: Portion, name: String): String {
         val label = portion.label.replace(Regex("\\s*\\([^)]*\\)"), "").replace("\"", "").trim()
-        return if (label.firstOrNull()?.isDigit() == true || label.firstOrNull() in listOf('½', '¼', '¾')) "$label $name" else "1 $name ($label)"
+        val first = label.firstOrNull() ?: return "1 $name"
+        if (!first.isDigit() && first !in "½¼¾") return "1 $name ($label)"
+        // Don't repeat the noun when the portion is the item itself.
+        val lastOfLabel = FoodSearch.stem(label.substringAfterLast(' ').lowercase())
+        val lastOfName = FoodSearch.stem(name.substringAfterLast(' ').lowercase())
+        val amount = if (' ' in label && lastOfLabel == lastOfName) label.substringBeforeLast(' ') else label
+        return "$amount $name"
     }
 
     fun portionText(p: Portion): String = buildString {

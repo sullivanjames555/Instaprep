@@ -476,3 +476,61 @@ class FoodsTest {
         assertEquals(15.0, hit.perPortion!!.protein!!, 0.01)
     }
 }
+
+/** Searches the real built-in list, so ranking changes and bad everyday entries show up here. */
+class FoodListTest {
+    private val foods = com.instaprep.app.importer.FoodDatabase.parse(
+        java.io.File("src/main/assets/${com.instaprep.app.importer.FoodDatabase.ASSET}").readText(),
+    )
+    private fun search(q: String) = com.instaprep.app.importer.FoodDatabase.search(foods, q)
+    private fun first(q: String) = search(q).let { it.everyday + it.more }.first().name
+
+    @Test
+    fun assetNameSurvivesPackaging() {
+        // Android's build tools unpack and rename assets ending in .gz, which crashed 0.2.7.
+        assertFalse(com.instaprep.app.importer.FoodDatabase.ASSET.endsWith(".gz"))
+        assertTrue(foods.size > 7000)
+    }
+
+    @Test
+    fun everyEverydayFoodExistsWithCalories() {
+        val all = com.instaprep.app.domain.FoodSearch.everydayFoods
+        assertEquals(all.size, all.map { it.name }.toSet().size)
+        val hits = search("").everyday
+        assertEquals(all.map { it.name }, hits.map { it.name })
+        hits.forEach { assertTrue(it.name, (it.perPortion?.calories ?: 0.0) > 0) }
+    }
+
+    @Test
+    fun commonSearchesFindThePlainFoodFirst() {
+        assertEquals("Apple", first("apple"))
+        assertEquals("Apple", first("Apples"))
+        assertEquals("Egg, hard-boiled", first("eggs"))
+        assertEquals("String cheese", first("string cheese"))
+        assertEquals("Strawberries", first("strawberry"))
+        assertEquals("Greek yogurt, plain nonfat", first("yogurt"))
+        assertEquals("Baby carrots", first("carrots"))
+        assertEquals("Milk, 2%", first("milk"))
+        assertEquals("Chicken breast, cooked", first("chicken"))
+        assertTrue(search("egg").more.first().name.startsWith("Egg, whole"))
+        assertTrue(search("zzzz").let { it.everyday.isEmpty() && it.more.isEmpty() })
+    }
+
+    @Test
+    fun everydayNutritionUsesThePlainPortion() {
+        val apple = search("apple").everyday.first()
+        assertEquals("1 medium", apple.info.portion.label)
+        assertEquals(95, Math.round(apple.perPortion!!.calories!!).toInt())
+        assertFalse(search("apple").more.any { it.info.ref == apple.info.ref })
+    }
+
+    @Test
+    fun groceryLinesReadNaturally() {
+        val f = com.instaprep.app.domain.FoodRecipes
+        fun line(label: String, name: String) = f.groceryLine(com.instaprep.app.domain.Portion(label, 28.0), name)
+        assertEquals("1 granola bar", line("1 bar", "granola bar"))
+        assertEquals("½ avocado", line("½ avocado", "avocado"))
+        assertEquals("1 stick string cheese", line("1 stick", "string cheese"))
+        assertEquals("1 oz almond", line("1 oz (about 23)", "almond"))
+    }
+}
