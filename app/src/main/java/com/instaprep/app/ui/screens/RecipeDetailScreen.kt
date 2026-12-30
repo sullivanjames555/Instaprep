@@ -198,7 +198,13 @@ fun RecipeDetailScreen(
                     ) {
                         Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(r.sourceName?.let { "Original recipe · $it" } ?: "Original recipe")
+                        Text(
+                            when {
+                                r.isRestaurant -> "${r.sourceName ?: "Restaurant"} nutrition info"
+                                r.isFood -> r.sourceName ?: "Nutrition source"
+                                else -> r.sourceName?.let { "Original recipe · $it" } ?: "Original recipe"
+                            },
+                        )
                     }
                 }
                 // Your own photo of the dish (gallery or camera), or the recipe page's photo.
@@ -262,7 +268,8 @@ fun RecipeDetailScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "Nutrition from ${info.sourceLabel}" + (info.brand?.let { " · $it" } ?: "") +
-                                if (info.source == FoodInfo.SOURCE_OFF) ". Community-entered; check it against the label." else ".",
+                                (if (info.source == FoodInfo.SOURCE_OFF) ". Community-entered; check it against the label." else ".") +
+                                (info.nutrientsFor()?.sodium?.let { " ${"%,d".format(it.whole())} mg sodium." } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -1,0 +1,105 @@
+# name: Olive Garden
+# aliases: olivegarden og
+# region: U.S. menu
+# asOf: 2026-11-23
+# source: olivegarden.com
+# url: https://media.olivegarden.com/en_us/pdf/olive_garden_nutrition.pdf
+# columns: cal calfat fat satfat transfat chol sodium carbs fiber sugar protein
+== Lighter portions & lunch | main | 1 lighter portion
+Cheese Ravioli with Marinara, lighter portion | 440 200 22 11 0 75 1330 38 3 4 25
+Cheese Ravioli with Meat Sauce, lighter portion | 500 230 26 14 0 100 1240 39 2 6 29
+Chicken Parmigiana, lighter portion | 630 260 29 7 0 75 1970 61 5 10 36
+Eggplant Parmigiana, lighter portion | 660 290 32 7 0 30 1540 75 7 13 21
+Fettuccine Alfredo, lighter portion | 920 600 67 41 1.5 215 910 58 2 3 20
+Five Cheese Ziti al Forno, lighter portion | 630 310 35 18 0.5 85 1220 57 4 9 24
+Lasagna Classico, lighter portion | 500 270 30 16 0.5 105 1290 33 3 7 29
+Spaghetti & Meatballs with Meat Sauce, lighter portion | 800 390 43 18 1.5 90 1490 69 5 13 35
+Spaghetti with Meat Sauce & Italian Sausage, lighter portion | 720 330 36 12 0 105 1360 65 4 14 33
+Shrimp Scampi, lunch | 460 160 18 7 0 100 1020 52 4 5 20 | 1 lunch portion
+Spaghetti with Marinara, lunch | 370 80 9 0.5 0 0 970 63 5 10 11 | 1 lunch portion
+Spaghetti with Meat Sauce, lunch | 480 150 17 5 0 45 790 64 3 13 19 | 1 lunch portion
+Spaghetti & Meatballs with Marinara, lunch | 690 320 36 14 1.5 45 1670 67 6 10 27 | 1 lunch portion
+Five Cheese Flatbread | 510 210 24 14 0 60 1060 53 3 5 23 | 1 lunch flatbread
+Classic Pepperoni Flatbread | 560 250 28 14 0 65 1470 53 4 5 26 | 1 lunch flatbread
+Chicken Alfredo Flatbread | 920 490 55 22 0 205 2210 55 3 4 55 | 1 lunch flatbread
+Grilled Chicken Parmigiana Sandwich | 840 360 40 14 0.5 125 2050 78 7 6 45 | 1 with fries
+Italian Grilled Chicken Sandwich | 860 370 42 14 0.5 130 2140 77 6 5 45 | 1 with fries
+Chicken Parmigiana Sandwich | 960 440 49 15 0.5 105 2260 92 7 7 40 | 1 with fries
+Eggplant Parmigiana Sandwich | 980 470 52 15 0.5 55 1810 106 9 10 25 | 1 with fries
+== Dinner entrees | main | 1 dinner entree
+Shrimp Scampi | 490 160 18 7 0.5 165 1120 52 4 5 29
+Spaghetti with Marinara | 490 110 12 1 0 0 1290 83 6 13 15
+Herb-Grilled Salmon | 610 400 45 11 0 130 1360 9 4 3 45
+Spaghetti with Meat Sauce | 640 200 22 7 0 60 1050 85 4 17 26
+Grilled Chicken Margherita | 650 350 39 11 0 185 2120 15 5 5 65
+Cheese Ravioli with Marinara | 750 340 38 19 0 125 2370 63 5 8 41
+Cheese Ravioli with Meat Sauce | 860 410 46 24 0 170 2190 65 4 11 50
+Lasagna Classico | 940 490 55 30 1 200 2260 61 6 11 54
+6 oz. Sirloin | 980 560 62 36 2 275 1840 49 2 3 57
+Chicken Parmigiana | 1020 460 51 14 0 155 3300 80 7 13 64
+Calabrian Shrimp Bucatini | 1040 520 58 29 2 360 2160 81 6 11 51
+Chicken Scampi | 1050 400 45 16 1 130 2470 106 5 8 49
+Eggplant Parmigiana | 1070 520 58 14 0 60 2440 108 11 20 35
+Spaghetti with Meat Sauce & Sausage | 1110 560 62 21 0 180 2190 87 5 19 52
+Spaghetti with Meat Sauce & Meatballs | 1120 560 62 27 2.5 130 2110 92 7 17 49
+Calabrian Steak Bucatini | 1130 580 65 31 2 225 2730 81 6 11 59
+Five Cheese Ziti al Forno | 1170 620 69 36 1.5 170 2440 98 6 16 46
+Stuffed Chicken Marsala | 1170 520 58 26 1 300 3020 94 8 10 70
+Shrimp Carbonara | 1200 720 81 46 2.5 450 1710 63 4 10 58
+Fettuccine Alfredo | 1220 800 89 55 2 285 1210 78 3 5 27
+Calabrian Steak & Shrimp Bucatini | 1220 580 65 31 2 360 2960 82 6 11 78
+Chicken & Shrimp Carbonara | 1370 820 91 47 2.5 390 2050 75 3 10 64
+Seafood Alfredo | 1370 830 93 55 2 435 1690 81 3 5 53
+Shrimp Alfredo | 1390 830 93 55 2 525 1620 79 4 5 60
+Ravioli Carbonara | 1390 930 104 63 2.5 325 2660 63 3 6 53
+Chicken Alfredo with Grilled Chicken | 1480 850 95 56 2 430 2290 79 4 5 79
+Tour of Italy | 1550 880 97 50 1.5 325 3220 99 7 12 72
+Steak Gorgonzola Alfredo | 1580 950 105 63 2.5 410 2750 85 5 8 74
+Chicken Alfredo with Crispy Chicken | 1710 1020 113 57 2 385 2670 106 5 6 67
+Chicken Tortelloni Alfredo | 1980 1180 131 76 2.5 650 3720 95 5 9 112
+== Soup, salad & breadsticks | side | 1 serving
+Minestrone Soup | 110 10 1 0 0 0 810 17 4 4 5 | 1 bowl
+Pasta Fagioli Soup | 150 50 5 2 0 15 710 16 3 4 8 | 1 bowl
+Zuppa Toscana Soup | 220 130 15 7 0 40 790 15 2 2 7 | 1 bowl
+Chicken & Gnocchi Soup | 230 100 12 4.5 0 55 1290 22 1 4 11 | 1 bowl
+Salad with Signature Italian Dressing | 150 90 10 1.5 0 <5 770 13 2 4 3 | 1 serving
+Salad without Dressing | 70 15 2 0 0 0 250 11 2 2 2 | 1 serving
+Breadstick with Garlic Topping | 140 20 2.5 0.5 0 0 460 25 <1 1 4 | 1 breadstick
+Breadstick, plain | 130 10 1 0 0 0 280 25 1 2 4 | 1 breadstick
+== Add-ons & sides | side | 1 side
+Grilled Chicken, add-on | 130 25 2.5 0.5 0 75 540 <1 0 0 26
+Sauteed Shrimp, add-on | 170 30 3.5 0 0 245 410 1 <1 0 33
+Parmesan Garlic Broccoli | 150 110 13 1 0 0 450 8 3 2 5
+Mashed Potatoes | 200 80 8 3 0 10 580 27 3 1 4
+Crispy Chicken Fritta, add-on | 240 110 12 1.5 0 50 730 14 1 <1 20
+Meatballs, 3 | 520 380 42 20 2 65 1380 11 4 3 24
+Italian Sausage, 2 links | 510 370 42 14 0 115 1460 6 2 4 27
+== Dipping sauces | extra | 1 small sauce
+Marinara Dipping Sauce | 70 40 4.5 0 0 0 640 8 2 5 2
+Alfredo Dipping Sauce | 440 390 43 27 1 140 600 5 0 1 8
+== Appetizers | side | 1 order
+Stuffed Ziti Fritta | 500 240 26 11 0 60 1040 40 3 <1 27 | 1 order, sauce not counted
+Toasted Ravioli | 650 280 31 10 0 45 1330 69 4 5 25 | 1 order, sauce not counted
+Calamari | 670 380 42 3.5 0 300 1600 48 2 3 24 | 1 order, sauce not counted
+Fried Mozzarella | 800 450 49 17 0 65 1990 57 4 3 33 | 1 order, sauce not counted
+Meatballs Parmigiana | 1040 750 83 40 3.5 145 2800 27 6 5 51
+Lasagna Fritta | 1130 680 76 31 1.5 185 1800 75 5 6 39
+Spinach-Artichoke Dip | 1160 730 81 21 1 70 2440 75 7 8 33 | 1 order with flatbread crisps
+Shrimp Fritto Misto | 1280 710 79 5 0 240 5010 101 9 9 41 | 1 order, sauce not counted
+== Kids menu | main | 1 kids meal, no side
+Kids Chicken Fingers | 300 140 15 1.5 0 65 580 15 0 0 25
+Kids Cheese Ravioli | 340 150 16 8 0 50 980 33 3 6 17
+Kids Macaroni & Cheese | 360 120 14 8 0 40 870 45 2 6 16
+Kids Cheese Pizza | 400 120 13 7 0 25 720 54 3 4 17
+Kids Spaghetti with Tomato Sauce | 180 40 4.5 0.5 0 0 290 30 2 5 5
+== Kids sides | side | 1 kids side
+Kids Grapes | 40 0 0 0 0 0 0 11 <1 9 0
+Kids French Fries | 290 130 14 1 0 0 310 37 5 0 5
+== Desserts | sweet | 1 dessert
+Mint candy | 25 15 1.5 1.5 0 0 0 3 0 2 0 | 1 mint
+Tiramisu | 470 240 27 17 0 215 125 54 0 35 6
+Strawberry Cream Cake | 540 240 26 17 0.5 170 370 69 2 47 9
+Sicilian Cheesecake with Strawberry | 730 380 42 26 1.5 155 450 78 2 63 12
+Black Tie Mousse Cake | 750 450 50 30 1 155 290 76 4 59 9
+Warm Italian Doughnuts | 810 250 28 3.5 0 0 510 119 6 25 20 | 1 order, sauce not counted
+Chocolate Lasagna | 980 520 58 27 0 140 630 116 6 86 13

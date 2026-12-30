@@ -53,6 +53,7 @@ import com.instaprep.app.domain.FoodRecipes
 import com.instaprep.app.domain.Intake
 import com.instaprep.app.domain.Nutrients
 import com.instaprep.app.domain.Portion
+import com.instaprep.app.domain.Restaurant
 import com.instaprep.app.importer.FoodHit
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.ui.components.Stepper
@@ -86,6 +87,22 @@ class FoodLookup(private val vm: AppViewModel, private val context: Context, pri
     var message by mutableStateOf<String?>(null)
     var picked by mutableStateOf<Picked?>(null)
 
+    /** Restaurants with a built-in menu, and the menu being looked at (the search box then filters it). */
+    var restaurants by mutableStateOf<List<Restaurant>>(emptyList())
+        private set
+    var menu by mutableStateOf<Restaurant?>(null)
+        private set
+
+    fun openMenu(r: Restaurant) {
+        search("")
+        menu = r
+    }
+
+    fun closeMenu() {
+        search("")
+        menu = null
+    }
+
     fun search(text: String) {
         query = text
         packaged = null
@@ -94,6 +111,7 @@ class FoodLookup(private val vm: AppViewModel, private val context: Context, pri
 
     /** Offline matches; called as you type. */
     suspend fun refresh() {
+        if (restaurants.isEmpty()) restaurants = vm.restaurants()
         matches = vm.searchFoods(query)
     }
 
@@ -188,7 +206,7 @@ internal fun ResultRow(title: String, detail: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HitRow(hit: FoodHit, onClick: () -> Unit) {
+internal fun HitRow(hit: FoodHit, onClick: () -> Unit) {
     val n = hit.perPortion
     val detail = listOfNotNull(
         FoodRecipes.portionText(hit.info.portion),
@@ -264,7 +282,7 @@ enum class FoodFormMode { SAVE, LOG, PLAN }
 /** What was chosen on the form. [info] is null for something already saved. */
 data class FoodChoice(val name: String, val info: FoodInfo?, val category: String, val slot: Slot, val amount: Double)
 
-private fun slotNow(): Slot {
+internal fun slotNow(): Slot {
     val t = LocalTime.now()
     return when {
         t.isBefore(LocalTime.of(10, 30)) -> Slot.BREAKFAST
@@ -293,7 +311,7 @@ internal fun FoodForm(
     val manual = picked as? Picked.Manual
     var name by remember(picked) { mutableStateOf(hit?.name ?: saved?.title ?: "") }
     var portionIndex by remember(picked) { mutableIntStateOf(hit?.info?.portionIndex ?: 0) }
-    var category by remember(picked) { mutableStateOf(saved?.categoryOrDefault ?: Categories.SNACK) }
+    var category by remember(picked) { mutableStateOf(saved?.categoryOrDefault ?: hit?.category ?: Categories.SNACK) }
     var slot by remember(picked) { mutableStateOf(slotNow()) }
     var amount by remember(picked) { mutableDoubleStateOf(1.0) }
     var count by remember(picked) { mutableIntStateOf(1) }
@@ -319,7 +337,11 @@ internal fun FoodForm(
     }
     val n: Nutrients? = info?.nutrientsFor() ?: saved?.let { Nutrients(it.calories, it.protein, it.carbs, it.fat) }
     val canSave = !saving && name.isNotBlank() && (manual == null || cal.toDoubleOrNull() != null)
-    val issues = remember(name, saved) { vm.dietIssues(name, saved?.ingredients.orEmpty()) }
+    val eatingOut = hit?.info?.source == FoodInfo.SOURCE_RESTAURANT || saved?.isRestaurant == true
+    // A restaurant portion names what comes with it ("with fries, coleslaw"), so check that too.
+    val issues = remember(name, saved, hit) {
+        vm.dietIssues(name, saved?.ingredients.orEmpty() + listOfNotNull(hit?.info?.portion?.label?.takeIf { eatingOut }))
+    }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (saved != null) {
@@ -339,6 +361,15 @@ internal fun FoodForm(
                 ).joinToString(" · ").ifBlank { "No nutrition listed" },
                 style = MaterialTheme.typography.titleMedium,
             )
+            if (hit != null && eatingOut) {
+                Text(
+                    listOfNotNull(
+                        hit.info.portion.label, n.fiber?.let { "${it.whole()} g fiber" }, n.sugar?.let { "${it.whole()} g sugar" },
+                        n.sodium?.let { "${"%,d".format(it.whole())} mg sodium" },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         DietWarnings(issues, anyoneHasLists = true)
         if (hit != null && hit.info.portions.size > 1) {
@@ -386,7 +417,8 @@ internal fun FoodForm(
                 Column(Modifier.weight(1f)) {
                     Text("How many?", style = MaterialTheme.typography.labelLarge)
                     Text(
-                        "One for each person having it. This is what goes on the grocery list.",
+                        if (eatingOut) "One for each person having it. Restaurant food stays off the grocery list."
+                        else "One for each person having it. This is what goes on the grocery list.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -396,8 +428,13 @@ internal fun FoodForm(
         }
         hit?.let { h ->
             Text(
-                "Nutrition from ${h.info.sourceLabel}${h.info.brand?.let { " · $it" } ?: ""}" +
-                    if (h.info.source == FoodInfo.SOURCE_OFF) ". Community-entered; check it against the label." else ".",
+                when (h.info.source) {
+                    FoodInfo.SOURCE_RESTAURANT ->
+                        "Numbers published by ${h.info.brand} (${h.detail}). Allergens aren't included, so check with the restaurant."
+                    FoodInfo.SOURCE_OFF ->
+                        "Nutrition from ${h.info.sourceLabel}${h.info.brand?.let { " · $it" } ?: ""}. Community-entered; check it against the label."
+                    else -> "Nutrition from ${h.info.sourceLabel}${h.info.brand?.let { " · $it" } ?: ""}."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

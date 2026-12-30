@@ -2,6 +2,7 @@
 
 package com.instaprep.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.data.Slot
 import com.instaprep.app.ui.components.whole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,6 +68,10 @@ fun FoodSearchScreen(vm: AppViewModel, logMode: Boolean, onBack: () -> Unit, onO
         if (!logMode || lookup.query.isBlank()) emptyList()
         else recipes.filter { !it.isFood && it.title.contains(lookup.query.trim(), ignoreCase = true) }.take(8)
     }
+
+    val menu = lookup.menu
+    val lighter = rememberLighterPicks(vm, menu, today = true, morning = slotNow() == Slot.BREAKFAST)
+    BackHandler(enabled = menu != null && lookup.picked == null) { lookup.closeMenu() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -87,14 +93,14 @@ fun FoodSearchScreen(vm: AppViewModel, logMode: Boolean, onBack: () -> Unit, onO
                         value = lookup.query,
                         onValueChange = lookup::search,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search apple, yogurt, cheese…", maxLines = 1) },
+                        placeholder = { Text(if (menu != null) "Search the ${menu.name} menu" else "Search apple, yogurt, big mac…", maxLines = 1) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { lookup.searchPackaged() }),
+                        keyboardActions = KeyboardActions(onSearch = { if (menu == null) lookup.searchPackaged() }),
                     )
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (menu == null) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { lookup.scan() }, shape = RoundedCornerShape(14.dp)) {
                             Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -111,6 +117,12 @@ fun FoodSearchScreen(vm: AppViewModel, logMode: Boolean, onBack: () -> Unit, onO
                 }
             }
 
+            if (menu != null) {
+                restaurantMenu(lookup, menu, lighter)
+                return@LazyColumn
+            }
+            if (lookup.query.isBlank()) restaurantChips(lookup)
+            if (lookup.matches.restaurant != null) restaurantMatches(lookup)
             myFoods(lookup) { r -> if (logMode) lookup.picked = Picked.Saved(r) else onOpenFood(r.id) }
             if (recipeMatches.isNotEmpty()) {
                 item(key = "h-recipes") { SectionLabel("Your recipes") }
@@ -121,6 +133,7 @@ fun FoodSearchScreen(vm: AppViewModel, logMode: Boolean, onBack: () -> Unit, onO
                 }
             }
             everydayFoods(lookup)
+            if (lookup.matches.restaurant == null) restaurantMatches(lookup)
             moreFoods(lookup)
         }
     }

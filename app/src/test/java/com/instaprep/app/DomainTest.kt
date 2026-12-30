@@ -534,3 +534,117 @@ class FoodListTest {
         assertEquals("1 oz almond", line("1 oz (about 23)", "almond"))
     }
 }
+
+/** Checks the bundled restaurant menus themselves, and that searches and suggestions make sense on them. */
+class RestaurantsTest {
+    private val all = com.instaprep.app.domain.Restaurants.parse(
+        java.io.File("src/main/assets/${com.instaprep.app.domain.Restaurants.ASSET}").readText(),
+    )
+    private val r = com.instaprep.app.domain.Restaurants
+    private val picks = com.instaprep.app.domain.LighterPicks
+    private fun menu(name: String) = all.first { it.name == name }
+    private fun names(q: String) = r.search(all, q).map { "${it.restaurant.name}: ${it.item.name}" }
+
+    @Test
+    fun menusAreCompleteAndNamesAreUnique() {
+        assertEquals(
+            listOf("Tim Hortons", "Taco Bell", "McDonald's", "Burger King", "Applebee's", "Olive Garden"), all.map { it.name },
+        )
+        all.forEach { m ->
+            assertTrue(m.name, m.items.size >= 30)
+            assertEquals(m.name, m.items.size, m.items.map { r.slug(it.name) }.toSet().size)
+            assertTrue(m.url.startsWith("https://"))
+            m.items.forEach { assertTrue("${m.name} ${it.name}", it.nutrients.calories != null && it.portion.isNotBlank()) }
+        }
+    }
+
+    @Test
+    fun publishedNumbersAreCopiedRight() {
+        fun check(place: String, item: String, cal: Int, protein: Int, carbs: Int, fat: Int, sodium: Int) {
+            val n = menu(place).items.first { it.name == item }.nutrients
+            assertEquals(item, listOf(cal, protein, carbs, fat, sodium), listOf(n.calories, n.protein, n.carbs, n.fat, n.sodium).map { it!!.toInt() })
+        }
+        check("Tim Hortons", "Chili", 310, 19, 23, 16, 900)
+        check("Taco Bell", "Crunchwrap Supreme", 530, 15, 74, 20, 1210)
+        check("McDonald's", "Big Mac", 580, 25, 45, 34, 1060)
+        check("Burger King", "Whopper", 710, 34, 57, 42, 1250)
+        check("Applebee's", "6 oz. Sirloin", 560, 42, 43, 25, 1880)
+        check("Olive Garden", "Chicken Parmigiana", 1020, 64, 80, 51, 3300)
+    }
+
+    @Test
+    fun namingARestaurantFindsIt() {
+        assertEquals("Tim Hortons", r.named(all, "tim hortons")?.name)
+        assertEquals("Tim Hortons", r.named(all, "tims")?.name)
+        assertEquals("Tim Hortons", r.named(all, "tim hor")?.name)
+        assertEquals("McDonald's", r.named(all, "mcdonalds")?.name)
+        assertEquals("McDonald's", r.named(all, "McDonald's fries")?.name)
+        assertEquals("Burger King", r.named(all, "bk whopper")?.name)
+        assertEquals("Applebee's", r.named(all, "applebees")?.name)
+        // Ordinary foods must not turn into restaurants.
+        listOf("apple", "burger", "taco", "olive", "garden", "king").forEach { assertEquals(it, null, r.named(all, it)) }
+    }
+
+    @Test
+    fun menuSearch() {
+        assertEquals("McDonald's: Big Mac", names("big mac").first())
+        assertEquals("Taco Bell: Crunchwrap Supreme", names("crunchwrap").first())
+        assertEquals("Burger King: Whopper", names("whopper").first())
+        assertTrue(names("taco bell quesadilla").all { it.startsWith("Taco Bell: ") && "Quesadilla" in it })
+        assertTrue(names("taco bell").isEmpty())
+        assertTrue(names("apple").none { it.startsWith("Applebee's") })
+        assertEquals(menu("Olive Garden").items, r.filter(menu("Olive Garden"), ""))
+        assertTrue(r.filter(menu("Olive Garden"), "soup").size >= 4)
+    }
+
+    @Test
+    fun olderUsdaCopiesAreReplaced() {
+        assertTrue(r.replaces(all, "McDONALD'S, BIG MAC"))
+        assertTrue(r.replaces(all, "TACO BELL, BURRITO SUPREME with beef"))
+        assertFalse(r.replaces(all, "WENDY'S, CLASSIC SINGLE Hamburger, no cheese"))
+        assertFalse(r.replaces(all, "Apples, raw, with skin"))
+    }
+
+    @Test
+    fun mealBudget() {
+        assertEquals(730, picks.budget(2200, 0.0, "James").calories)
+        assertEquals(470, picks.budget(1400, 0.0, "Sam").calories)
+        assertEquals(300, picks.budget(2200, 1900.0, "James").calories)
+        assertEquals(0, picks.budget(2200, 2500.0, "James").calories)
+        assertEquals(600, picks.budget(null, 0.0, "you").calories)
+    }
+
+    @Test
+    fun lighterPicksFitTheBudgetAndMakeSense() {
+        for (target in listOf(1400, 1800, 2200)) {
+            val budget = picks.budget(target, 0.0, "x")
+            all.forEach { m ->
+                val p = picks.pick(m, budget, morning = false)
+                assertTrue("${m.name} at $target has picks", p.mains.size >= 2)
+                assertTrue(p.mains.all { it.calories <= budget.calories && !it.isKids && !it.isBreakfast })
+                assertTrue(p.sides.all { it.calories <= 200 && !it.isKids })
+            }
+        }
+        fun top(name: String) = picks.pick(menu(name), picks.budget(2200, 0.0, "x"), morning = false).mains.map { it.name }
+        assertEquals("Strawberry Balsamic Chicken Salad", top("Applebee's").first())
+        assertEquals("Soft Taco, Chicken", top("Taco Bell").first())
+        assertTrue(top("Burger King").none { "Bacon" in it || "Double" in it })
+        assertEquals("Egg McMuffin", picks.pick(menu("McDonald's"), picks.budget(2200, 0.0, "x"), morning = true).mains.first().name)
+        assertTrue(picks.pick(menu("Olive Garden"), picks.budget(2200, 0.0, "x"), morning = false) { "Shrimp" in it.name }.mains.none { "Shrimp" in it.name })
+    }
+
+    @Test
+    fun savedRestaurantFoodStaysOffTheGroceryListAndOutOfSnacks() {
+        val m = menu("McDonald's")
+        val cone = m.items.first { it.name == "Vanilla Cone" }
+        val saved = com.instaprep.app.domain.FoodRecipes.toRecipe(m.title(cone), m.food(cone), r.category(cone))
+        assertEquals("Vanilla Cone (McDonald's)", saved.title)
+        assertEquals(200.0, saved.calories!!, 0.01)
+        assertTrue(saved.isRestaurant && saved.ingredients.isEmpty())
+        assertEquals("https://www.mcdonalds.com/us/en-us/about-our-food/nutrition-calculator.html", saved.sourceUrl)
+        val back = com.instaprep.app.domain.FoodInfo.fromJson(saved.foodInfo)!!
+        assertEquals(80.0, back.nutrientsFor()!!.sodium!!, 0.01)
+        assertEquals("mcdonalds/vanilla-cone", back.ref)
+        assertTrue(com.instaprep.app.domain.SnackSuggest.suggest(listOf(saved), 500.0, emptySet()).isEmpty())
+    }
+}

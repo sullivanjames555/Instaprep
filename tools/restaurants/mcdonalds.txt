@@ -1,0 +1,92 @@
+# name: McDonald's
+# aliases: mcdonalds mcd mickey maccas
+# region: U.S. menu
+# asOf: 2026-12-30
+# source: mcdonalds.com
+# url: https://www.mcdonalds.com/us/en-us/about-our-food/nutrition-calculator.html
+# columns: cal protein carbs fat fiber sugar sodium
+== Burgers | main | 1 burger
+Hamburger | 250 12 30 9 1 5 510
+Cheeseburger | 300 15 31 13 2 6 720
+McDouble | 390 22 32 20 2 6 920
+Double Cheeseburger | 440 25 34 24 2 6 1120
+Daily Double | 490 22 30 31 2 5 810
+Big Mac | 580 25 45 34 3 7 1060
+Quarter Pounder with Cheese | 520 30 42 26 2 10 1140
+Quarter Pounder with Cheese Deluxe | 630 30 44 37 3 11 1210
+Bacon Quarter Pounder with Cheese | 630 36 43 35 3 10 1470
+Double Quarter Pounder with Cheese | 740 48 43 42 2 10 1360
+== Chicken & fish | main | 1 sandwich
+McChicken | 390 14 38 21 1 4 560
+McCrispy | 470 26 46 20 1 9 1140
+Deluxe McCrispy | 530 27 48 26 2 10 1050
+Spicy McCrispy | 530 27 48 26 2 9 1320
+Spicy Deluxe McCrispy | 530 27 49 26 2 10 1200
+Filet-O-Fish | 380 16 38 19 1 4 580
+Ranch Snack Wrap | 400 17 32 23 1 3 970 | 1 wrap
+Spicy Snack Wrap | 390 17 32 22 2 2 1000 | 1 wrap
+Chicken McNuggets, 4 piece | 170 9 10 10 0 0 340 | 4 pieces, no sauce
+Chicken McNuggets, 6 piece | 250 14 15 15 ? 0 500 | 6 pieces, no sauce
+Chicken McNuggets, 10 piece | 410 23 26 24 1 0 850 | 10 pieces, no sauce
+Chicken McNuggets, 20 piece | 830 46 51 49 2 0 1700 | 20 pieces, no sauce
+McCrispy Strips, 3 piece | 400 31 24 20 2 1 1320 | 3 pieces, no sauce
+McCrispy Strips, 4 piece | 530 41 32 26 2 1 1760 | 4 pieces, no sauce
+== Breakfast | main | 1 item
+Egg McMuffin | 310 17 30 13 2 3 770
+Sausage McMuffin | 400 14 29 26 2 2 760
+Sausage McMuffin with Egg | 480 20 30 31 2 2 830
+Bacon, Egg & Cheese Biscuit | 460 17 39 26 2 3 1330
+Egg Cheese Biscuit | 390 13 39 21 1 3 1110
+Sausage Biscuit | 460 11 37 30 2 2 1090
+Sausage Biscuit with Egg | 530 17 38 35 2 3 1190
+Bacon, Egg & Cheese McGriddles | 430 17 44 21 2 15 1230
+Sausage McGriddles | 430 11 41 24 2 14 990
+Sausage, Egg & Cheese McGriddles | 550 19 44 33 2 15 1290
+Egg and Cheese Bagel | 520 21 55 24 2 6 1100
+Bacon, Egg & Cheese Bagel | 590 25 56 30 2 7 1320
+Sausage, Egg & Cheese Bagel | 710 27 56 42 2 6 1380
+Steak, Egg & Cheese Bagel | 680 34 57 35 3 7 1510
+Sausage Burrito | 310 13 25 17 1 2 800
+Hotcakes | 580 9 101 15 2 45 530
+Hotcakes and Sausage | 770 15 102 33 2 46 810
+Big Breakfast | 1060 26 131 48 3 56 1540
+Big Breakfast with Hotcakes | 1340 36 158 63 5 48 2070
+Fruit & Maple Oatmeal | 320 6 64 4.5 4 31 150
+== Fries & sides | side | 1 order
+World Famous Fries, kids | 110 2 14 5 1 0 90
+World Famous Fries, small | 230 3 31 11 3 0 190
+World Famous Fries, medium | 320 5 43 15 4 0 260
+World Famous Fries, large | 480 7 65 23 6 0 400
+Hash Browns | 140 2 18 8 2 0 310
+Apple Slices | 15 0 4 0 0 3 0 | 1 bag
+Bagel, plain | 270 9 51 3.5 2 5 550
+== Sweets & shakes | sweet | 1 item
+Vanilla Cone | 200 5 33 5 0 23 80
+Baked Apple Pie | 230 2 33 11 1 14 100
+Chocolate Chip Cookie | 170 2 22 8 1 15 95
+Oreo McFlurry, mini | 240 5 38 8 0 28 125
+Oreo McFlurry, regular | 410 10 64 13 1 48 210
+M&M's McFlurry, mini | 340 7 51 12 1 45 95
+M&M's McFlurry, regular | 570 11 85 19 2 74 170
+Hot Fudge Sundae | 330 8 51 10 2 44 170
+Hot Caramel Sundae | 330 7 58 7 0 41 150
+Chocolate Shake, small | 520 12 85 14 ? 67 250
+Vanilla Shake, small | 480 10 80 13 0 51 210
+Strawberry Shake, small | 470 10 77 13 ? 58 160
+== Drinks | drink | 1 drink
+Coca-Cola, small | 200 0 53 0 0 53 50
+Coca-Cola, medium | 270 0 70 0 0 70 65
+Coca-Cola, large | 380 0 100 0 0 100 95
+Diet Coke, any size | 0 0 0 0 ? 0 50
+Coke Zero Sugar, any size | 0 0 0 0 ? 0 50
+Sprite, medium | 250 0 64 0 0 64 120
+Dr Pepper, medium | 190 0 52 0 0 51 60
+Hi-C Orange Lavaburst, small | 220 0 56 0 0 56 55
+Sweet Tea, medium | 200 1 50 0 0 47 20
+Premium Roast Coffee, medium, black | 10 1 1 0 ? 0 10
+Iced Coffee, small | 150 1 25 5 0 20 35
+Iced Coffee, medium | 190 2 32 6 0 25 50
+Iced Caramel Coffee, medium | 200 3 31 6 0 26 280
+Latte, small | 140 8 13 7 0 10 90
+Caramel Frappe, small | 420 7 60 17 1 53 80
+Mocha Frappe, small | 430 7 61 17 0 51 120

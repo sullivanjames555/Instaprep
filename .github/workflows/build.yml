@@ -38,6 +38,11 @@ jobs:
           echo "INSTAPREP_KEY_ALIAS=${{ secrets.INSTAPREP_KEY_ALIAS }}" >> "$GITHUB_ENV"
           echo "INSTAPREP_KEY_PASSWORD=${{ secrets.INSTAPREP_KEY_PASSWORD }}" >> "$GITHUB_ENV"
 
+      - name: Restaurant menus match their source files
+        run: |
+          python3 tools/build_restaurants.py
+          git diff --exit-code app/src/main/assets/restaurants.json
+
       - name: Unit tests
         run: gradle testDebugUnitTest --stacktrace
 

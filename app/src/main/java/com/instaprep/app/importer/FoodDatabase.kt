@@ -22,6 +22,8 @@ data class FoodHit(
     val info: FoodInfo,
     /** UPC/EAN when the source lists one. */
     val detailBarcode: String? = null,
+    /** The category to file it under, when the source says what it is (restaurant menus). */
+    val category: String? = null,
 ) {
     val perPortion: Nutrients? get() = info.nutrientsFor()
 }

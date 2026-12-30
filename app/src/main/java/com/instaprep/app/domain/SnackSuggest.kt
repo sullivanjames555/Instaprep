@@ -20,7 +20,8 @@ object SnackSuggest {
         if (left < 60) return emptyList()
         return recipes.asSequence()
             .filter { it.categoryOrDefault == Categories.SNACK || it.categoryOrDefault == Categories.DESSERT }
-            .filter { it.id !in plannedToday }
+            // A saved cone or soda from a restaurant isn't a snack you have at home.
+            .filter { it.id !in plannedToday && !it.isRestaurant }
             .filter { r -> r.calories != null && r.calories > 0 && r.calories <= left }
             .sortedWith(compareByDescending<RecipeEntity> { it.protein ?: 0.0 }.thenByDescending { it.calories ?: 0.0 })
             .take(limit)

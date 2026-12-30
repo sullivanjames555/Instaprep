@@ -61,7 +61,9 @@ object FoodSearch {
         if (category in everydayCategories) s += 8
         if (hasPortions) s += 5
         s -= 10.0 * unusual.count { u -> u in low && words.none { it in u } }
-        if (brandWord.containsMatchIn(name)) s -= 12
+        // Brand items go down the list unless the brand is what was searched for ("wendys").
+        val brands = brandWord.findAll(name).map { it.value.lowercase() }.toList()
+        if (brands.isNotEmpty() && brands.none { b -> words.any { b.startsWith(it) || it.startsWith(b) } }) s -= 12
         s -= low.count { it == ',' } * 3.0
         return s - low.length / 12.0
     }

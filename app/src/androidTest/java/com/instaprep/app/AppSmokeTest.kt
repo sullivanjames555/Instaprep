@@ -156,4 +156,50 @@ class AppSmokeTest {
         waitGone("Log as eaten today")
         waitFor("Orange"); shot("19-home-after-log")
     }
+
+    /** Opens a restaurant's menu from "Log what you ate", sees the lighter picks and logs one. */
+    @Test
+    fun logARestaurantMeal() {
+        waitFor("Log something", substring = true)
+        rule.onAllNodesWithText("Log something", substring = true).onFirst().performScrollTo().performClick()
+        waitFor("Eating out?"); shot("21-eating-out")
+        tap("Applebee's")
+        waitFor("Lighter picks for", substring = true); shot("22-restaurant-menu")
+        tap("Strawberry Balsamic Chicken Salad")
+        waitFor("Log as eaten today"); shot("23-restaurant-item")
+        rule.onNode(hasText("Log as eaten today") and hasClickAction()).performScrollTo().performClick()
+        waitGone("Log as eaten today")
+        waitFor("Strawberry Balsamic Chicken Salad (Applebee's)"); shot("24-home-after-restaurant")
+    }
+
+    /** Finds a menu item by typing, and plans one from the plan's "Eating out" tab. */
+    @Test
+    fun planAndSearchRestaurants() {
+        tab("Recipes")
+        tap("Foods (", substring = true)
+        rule.onNodeWithContentDescription("Add food").performClick()
+        waitFor("Eating out?")
+        type("tim hortons")
+        waitFor("Tim Hortons menu"); shot("25-search-tims")
+        tap("Tim Hortons menu")
+        waitFor("Lighter picks for", substring = true); shot("26-tims-menu")
+        rule.onNodeWithContentDescription("Back to all foods").performClick()
+        waitFor("Eating out?")
+        type("big mac")
+        waitFor("Big Mac (McDonald's)"); shot("27-search-big-mac")
+        rule.onNodeWithContentDescription("Back").performClick()
+
+        tab("Plan")
+        tap("Add")
+        waitFor("Add to Breakfast", substring = true)
+        rule.onNode(hasText("Eating out") and isSelectable()).performScrollTo().performClick()
+        waitFor("Olive Garden"); shot("28-plan-eating-out")
+        tap("McDonald's")
+        waitFor("Egg McMuffin"); shot("29-plan-breakfast-picks")
+        tap("Egg McMuffin")
+        waitFor("Add to breakfast"); shot("30-plan-restaurant-item")
+        rule.onNode(hasText("Add to breakfast") and hasClickAction()).performScrollTo().performClick()
+        waitGone("Add to breakfast")
+        waitFor("Egg McMuffin (McDonald's)"); shot("31-plan-with-mcmuffin")
+    }
 }

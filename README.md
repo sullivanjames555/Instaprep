@@ -52,4 +52,6 @@ or InstaPrep backup files. Without it, the app uses the built-in food list and O
 
 - Built-in common foods: USDA, Agricultural Research Service. FoodData Central, SR Legacy (2018). Public domain (CC0).
   Rebuilt by `tools/build_foods.py` through the "Build food database" workflow.
+- Restaurant menus: nutrition numbers published by each restaurant for its U.S. menu, with the date they were read
+  (see `tools/restaurants/`). InstaPrep isn't affiliated with or endorsed by any of them.
 - Packaged foods: Open Food Facts (openfoodfacts.org), data under the Open Database License. Shown with its source.

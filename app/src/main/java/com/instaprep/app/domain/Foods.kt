@@ -13,9 +13,12 @@ data class Nutrients(
     val fat: Double?,
     val fiber: Double? = null,
     val sugar: Double? = null,
+    /** Milligrams. Only restaurant menus fill this in. */
+    val sodium: Double? = null,
 ) {
     fun times(f: Double) = Nutrients(
         calories?.times(f), protein?.times(f), carbs?.times(f), fat?.times(f), fiber?.times(f), sugar?.times(f),
+        sodium?.times(f),
     )
 }
 
@@ -36,6 +39,8 @@ data class FoodInfo(
     val perPortion: Nutrients? = null,
     val portions: List<Portion>,
     val portionIndex: Int = 0,
+    /** Where the numbers come from, when it isn't worked out from [ref] (restaurants). */
+    val url: String? = null,
 ) {
     val portion: Portion get() = portions.getOrElse(portionIndex) { portions.first() }
 
@@ -49,6 +54,7 @@ data class FoodInfo(
         get() = when (source) {
             SOURCE_USDA -> "USDA FoodData Central"
             SOURCE_OFF -> "Open Food Facts"
+            SOURCE_RESTAURANT -> "the restaurant's own nutrition info"
             else -> "Entered by hand"
         }
 
@@ -58,6 +64,7 @@ data class FoodInfo(
         .put("perPortion", perPortion?.let { nutrientsJson(it) } ?: JSONObject.NULL)
         .put("portions", JSONArray(portions.map { JSONObject().put("label", it.label).put("grams", it.grams ?: JSONObject.NULL) }))
         .put("portionIndex", portionIndex)
+        .put("url", url ?: JSONObject.NULL)
         .toString()
 
     companion object {
@@ -65,6 +72,7 @@ data class FoodInfo(
         const val SOURCE_USDA = "usda"
         const val SOURCE_OFF = "off"
         const val SOURCE_MANUAL = "manual"
+        const val SOURCE_RESTAURANT = "restaurant"
 
         fun fromJson(json: String?): FoodInfo? = runCatching {
             val o = JSONObject(json ?: return null)
@@ -82,6 +90,7 @@ data class FoodInfo(
                 perPortion = o.optJSONObject("perPortion")?.let { nutrientsFrom(it) },
                 portions = portions,
                 portionIndex = o.optInt("portionIndex").coerceIn(0, portions.size - 1),
+                url = o.optString("url").takeIf { !o.isNull("url") && it.startsWith("https://") },
             )
         }.getOrNull()
 
@@ -89,10 +98,11 @@ data class FoodInfo(
             .put("calories", n.calories ?: JSONObject.NULL).put("protein", n.protein ?: JSONObject.NULL)
             .put("carbs", n.carbs ?: JSONObject.NULL).put("fat", n.fat ?: JSONObject.NULL)
             .put("fiber", n.fiber ?: JSONObject.NULL).put("sugar", n.sugar ?: JSONObject.NULL)
+            .put("sodium", n.sodium ?: JSONObject.NULL)
 
         private fun nutrientsFrom(o: JSONObject): Nutrients {
             fun d(k: String) = if (!o.has(k) || o.isNull(k)) null else o.optDouble(k).takeUnless { it.isNaN() }
-            return Nutrients(d("calories"), d("protein"), d("carbs"), d("fat"), d("fiber"), d("sugar"))
+            return Nutrients(d("calories"), d("protein"), d("carbs"), d("fat"), d("fiber"), d("sugar"), d("sodium"))
         }
     }
 }
@@ -135,7 +145,7 @@ object FoodRecipes {
     fun sourceUrl(info: FoodInfo): String? = when (info.source) {
         FoodInfo.SOURCE_USDA -> info.ref?.let { "https://fdc.nal.usda.gov/food-details/$it/nutrients" }
         FoodInfo.SOURCE_OFF -> info.ref?.let { "https://world.openfoodfacts.org/product/$it" }
-        else -> null
+        else -> info.url
     }
 
     /** A new food recipe, or [existing] updated (keeping its id, photo, rating, favorite and category). */
@@ -146,7 +156,7 @@ object FoodRecipes {
         return base.copy(
             title = title,
             sourceUrl = sourceUrl(info) ?: base.sourceUrl,
-            sourceName = info.sourceLabel,
+            sourceName = if (info.source == FoodInfo.SOURCE_RESTAURANT) info.brand else info.sourceLabel,
             servings = 1,
             prepMinutes = null,
             cookMinutes = null,
@@ -154,7 +164,9 @@ object FoodRecipes {
             protein = n?.protein,
             carbs = n?.carbs,
             fat = n?.fat,
-            ingredients = listOf(groceryLine(info.portion, groceryName(title, info.source))),
+            // You don't shop for a restaurant meal, so it adds nothing to the grocery list.
+            ingredients = if (info.source == FoodInfo.SOURCE_RESTAURANT) emptyList()
+            else listOf(groceryLine(info.portion, groceryName(title, info.source))),
             steps = emptyList(),
             notes = base.notes,
             category = category ?: base.category ?: Categories.SNACK,

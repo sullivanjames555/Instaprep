@@ -4,6 +4,7 @@ package com.instaprep.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,7 +61,7 @@ import kotlinx.coroutines.launch
 /** How many easy foods to show above your snack recipes before you've typed anything. */
 private const val EASY_FIRST = 8
 
-private enum class PickerTab(val label: String) { ALL("All"), RECIPES("Recipes"), SNACKS("Snacks & foods") }
+private enum class PickerTab(val label: String) { ALL("All"), RECIPES("Recipes"), SNACKS("Snacks & foods"), EATING_OUT("Eating out") }
 
 /**
  * Picks something for a meal: one of your recipes, or a simple food (an apple, string cheese, a
@@ -80,6 +81,8 @@ fun MealPickerSheet(
     val lookup = rememberFoodLookup(vm)
     val everything by vm.recipes.collectAsState()
     var tab by remember { mutableStateOf(if (preferredCategory == Categories.SNACK) PickerTab.SNACKS else PickerTab.ALL) }
+    val menu = lookup.menu
+    val lighter = rememberLighterPicks(vm, menu, today = false, morning = preferredCategory == Categories.BREAKFAST)
     val recipes = remember(everything, lookup.query, preferredCategory, tab) {
         val q = lookup.query.trim()
         fun snacky(r: RecipeEntity) = r.categoryOrDefault == Categories.SNACK || r.categoryOrDefault == Categories.DESSERT
@@ -127,6 +130,7 @@ fun MealPickerSheet(
                 )
             }
         } else {
+            BackHandler(enabled = menu != null) { lookup.closeMenu() }
             Column(Modifier.fillMaxHeight(0.92f).imePadding().padding(horizontal = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(10.dp))
@@ -134,7 +138,17 @@ fun MealPickerSheet(
                     value = lookup.query,
                     onValueChange = lookup::search,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(if (tab == PickerTab.RECIPES) "Search recipes" else "Search recipes, snacks, foods", maxLines = 1) },
+                    placeholder = {
+                        Text(
+                            when {
+                                menu != null -> "Search the ${menu.name} menu"
+                                tab == PickerTab.RECIPES -> "Search recipes"
+                                tab == PickerTab.EATING_OUT -> "Search restaurant menus"
+                                else -> "Search recipes, snacks, foods"
+                            },
+                            maxLines = 1,
+                        )
+                    },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     trailingIcon = {
                         IconButton(onClick = { lookup.scan() }) { Icon(Icons.Filled.QrCodeScanner, contentDescription = "Scan a barcode") }
@@ -142,14 +156,44 @@ fun MealPickerSheet(
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                 )
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PickerTab.entries.forEach { t -> FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(t.label) }) }
+                Row(
+                    Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    PickerTab.entries.forEach { t ->
+                        FilterChip(
+                            selected = tab == t,
+                            onClick = {
+                                if (menu != null) lookup.closeMenu()
+                                tab = t
+                            },
+                            label = { Text(t.label) },
+                        )
+                    }
                 }
                 if (lookup.busy) CircularProgressIndicator(Modifier.padding(vertical = 6.dp).size(22.dp))
                 lookup.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp)) }
 
                 LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                    if (menu != null) {
+                        restaurantMenu(lookup, menu, lighter)
+                        return@LazyColumn
+                    }
                     val searching = lookup.query.isNotBlank()
+                    if (tab == PickerTab.EATING_OUT) {
+                        if (searching) restaurantMatches(lookup) else restaurantList(lookup)
+                        if (searching && lookup.matches.eatingOut.isEmpty() && lookup.matches.restaurant == null) {
+                            item(key = "no-restaurant") {
+                                Text(
+                                    "No restaurant items match. You can enter it by hand under Snacks & foods.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
+                        }
+                        return@LazyColumn
+                    }
+                    if (searching && tab == PickerTab.ALL && lookup.matches.restaurant != null) restaurantMatches(lookup)
                     val showFoods = tab == PickerTab.SNACKS || (tab == PickerTab.ALL && searching)
                     if (showFoods) {
                         myFoods(lookup) { lookup.picked = Picked.Saved(it) }
@@ -160,10 +204,14 @@ fun MealPickerSheet(
                         item(key = "snack-link") {
                             ResultRow("Add a snack or simple food", "Apple, string cheese, yogurt, nuts and more") { tab = PickerTab.SNACKS }
                         }
+                        item(key = "eating-out-link") {
+                            ResultRow("Eating out", "Tim Hortons, Taco Bell, McDonald's and more") { tab = PickerTab.EATING_OUT }
+                        }
                     }
                     recipeRows(recipes, if (tab == PickerTab.SNACKS) "Snack and dessert recipes" else "Recipes") { onPick(it.id, null) }
                     if (showFoods) {
                         if (!searching) everydayFoods(lookup, from = EASY_FIRST)
+                        else if (lookup.matches.restaurant == null || tab != PickerTab.ALL) restaurantMatches(lookup)
                         moreFoods(lookup)
                         item(key = "manual") {
                             TextButton(onClick = { lookup.picked = Picked.Manual(null) }) { Text("Enter a food by hand") }

@@ -1,0 +1,108 @@
+# name: Taco Bell
+# aliases: tacobell tb
+# region: U.S. menu
+# asOf: 2026-12-29
+# source: tacobell.com
+# url: https://www.tacobell.com/nutrition/info
+# columns: cal fat satfat transfat chol sodium carbs fiber sugar addedsugar protein
+== Tacos | main | 1 taco
+Crunchy Taco | 170 9 4 0 25 310 13 3 0 0 7
+Crunchy Taco Supreme | 190 10 4.5 0 25 320 16 3 1 0 8
+Soft Taco, Beef | 180 8 4 0 25 500 18 3 1 <1 9
+Soft Taco, Chicken | 160 5 2.5 0 35 510 16 1 1 <1 12
+Soft Taco Supreme, Beef | 200 9 5 0 25 520 21 3 2 <1 9
+Soft Taco Supreme, Chicken | 180 6 3.5 0 35 520 19 2 2 <1 12
+Cantina Chicken Soft Taco | 210 10 3.5 0 35 530 19 3 2 <1 12
+Cantina Chicken Crispy Taco | 270 15 6 0 50 520 19 4 <1 0 15
+Crispy Chicken Taco, Avocado Ranch | 260 12 3.5 0 25 680 27 3 2 <1 11
+Crispy Chicken Taco, Creamy Chipotle | 260 12 3.5 0 30 670 27 3 2 <1 11
+Nacho Cheese Doritos Locos Taco | 170 10 4 0 25 370 13 3 <1 0 7
+Nacho Cheese Doritos Locos Taco Supreme | 190 11 4.5 0 30 380 15 3 2 0 8
+Double Stacked Taco | 320 16 5 0 25 610 34 4 2 <1 10
+Spicy Potato Soft Taco | 240 11 3 0 10 470 28 2 1 <1 5
+Cheesy Gordita Crunch | 480 26 10 0 50 830 44 6 4 <1 20
+Doritos Cheesy Gordita Crunch | 480 26 10 0 50 890 43 5 4 1 20
+Chalupa Supreme, Beef | 350 20 5 0 25 570 32 4 3 <1 12
+Chalupa Supreme, Chicken | 330 17 3.5 0 35 580 30 3 3 <1 15
+Chalupa Supreme, Steak | 340 18 4.5 0 30 590 30 3 4 2 15
+Black Bean Chalupa Supreme | 340 17 3.5 0 10 450 36 7 4 <1 10
+== Burritos | main | 1 burrito
+Bean Burrito | 360 10 4.5 0 5 1,080 54 8 3 2 13
+Beefy 5-Layer Burrito | 490 18 8 0 30 1,290 65 7 4 2 17
+Burrito Supreme, Beef | 390 14 6 0 25 1,160 52 8 4 2 16
+Burrito Supreme, Chicken | 370 11 5 0 35 1,170 49 6 4 2 19
+Burrito Supreme, Steak | 380 12 6 0 30 1,180 50 6 5 3 19
+Cantina Chicken Burrito | 530 28 9 0 80 1,190 44 5 4 1 24
+Chicken Enchilada Burrito | 370 11 5 0 40 1,150 50 4 3 2 18
+Cheesy Bean & Rice Burrito | 400 16 3.5 0 <5 950 56 6 3 2 9
+Cheesy Double Beef Burrito | 560 25 9 0 50 1,340 64 7 3 2 20
+Grilled Cheese Burrito, Beef | 690 36 15 0 70 1,480 68 7 4 2 25
+Grilled Cheese Burrito, Chicken | 670 33 13 0 80 1,490 66 6 4 2 28
+Grilled Cheese Burrito, Steak | 680 34 14 0 75 1,500 66 6 5 2 28
+Black Bean Grilled Cheese Burrito | 680 33 13 0 55 1,360 72 9 5 2 23
+Avocado Ranch Crispy Chicken Burrito | 650 34 8 0 60 1,500 61 6 4 1 24
+Crispy Chicken Burrito, Creamy Chipotle | 640 33 8 0 65 1,450 61 6 4 1 23
+Quesarito | 570 24 12 0 50 1,340 67 5 4 2 20
+Beefy Potato Loaded Griller | 480 23 6 0 25 1,120 56 5 3 2 12
+== Quesadillas, bowls & specialties | main | 1 item
+Quesadilla, Cheese | 440 22 11 0 50 980 43 4 3 1 18
+Quesadilla, Chicken | 490 23 11 0 75 1,240 44 4 3 1 26
+Quesadilla, Steak | 500 24 12 0 70 1,260 44 4 4 2 26
+Cantina Chicken Rolled Quesadilla | 570 28 13 0 105 1,410 46 5 3 1 33
+Birria Dipping Quesadilla | 520 24 12 0 65 1,410 50 5 5 2 26
+Cantina Chicken Bowl | 580 29 8 0 75 1,320 55 11 4 0 26
+Veggie Bowl | 510 25 6 0 20 1,040 60 13 4 0 13
+Mini Taco Salad | 280 15 4 0 20 490 27 6 2 0 9
+Crunchwrap Supreme | 530 20 7 0 20 1,210 74 6 6 2 15
+Black Bean Crunchwrap Supreme | 520 17 5 0 <5 1,090 78 8 6 2 13
+Crispy Chicken Crunchwrap | 670 35 9 0 70 1,610 62 6 3 1 26
+Mexican Pizza | 530 27 8 0 40 1,000 51 8 3 <1 19
+Veggie Mexican Pizza | 460 23 6 0 25 740 48 7 3 <1 14
+3-Cheese Chicken Flatbread Melt | 320 14 6 0 50 750 30 3 4 <1 20
+Stacker | 390 17 8 0 40 1,060 43 4 3 2 17
+Avocado Ranch Chicken Stacker | 350 15 4.5 0 35 890 40 3 3 1 16
+Cheesy Roll Up | 170 8 5 0 25 420 18 1 1 <1 8
+Crispy Chicken Strips, 2 piece | 230 11 1 0 35 710 19 3 0 0 14
+Crispy Chicken Strips, 4 piece | 460 22 2.5 0 75 1,420 39 5 0 0 28
+== Breakfast (some locations) | main | 1 item
+Breakfast Crunchwrap, Bacon | 660 40 13 0 140 1,370 54 5 3 2 21
+Breakfast Crunchwrap, Sausage | 740 49 16 0 150 1,270 55 5 4 2 21
+Breakfast Crunchwrap, Steak | 650 38 12 0 145 1,410 55 5 4 2 24
+Breakfast Quesadilla, Bacon | 500 26 13 0 155 1,240 42 3 3 2 25
+Breakfast Quesadilla, Sausage | 500 27 13 0 150 1,110 42 3 3 2 23
+Breakfast Quesadilla, Steak | 500 23 12 0 160 1,290 43 3 4 2 28
+Cheesy Toasted Breakfast Burrito, Bacon | 350 16 5 0 110 900 38 2 3 2 13
+Cheesy Toasted Breakfast Burrito, Potato | 340 14 3.5 0 95 770 44 3 3 1 9
+Cheesy Toasted Breakfast Burrito, Sausage | 350 17 6 0 105 770 38 2 3 2 10
+Grande Toasted Breakfast Burrito, Bacon | 570 29 11 0 225 1,310 52 4 3 2 23
+Grande Toasted Breakfast Burrito, Sausage | 570 30 11 0 220 1,180 52 4 3 2 21
+Grande Toasted Breakfast Burrito, Steak | 560 27 10 0 230 1,360 53 4 4 2 26
+== Nachos & sides | side | 1 order
+Loaded Beef Nachos | 440 24 5 0 20 910 45 9 2 <1 12
+Nachos BellGrande, Beef | 730 38 6 0 20 1,180 81 13 4 <1 17
+Nachos BellGrande, Chicken | 710 35 5 0 30 1,190 79 12 4 <1 20
+Nachos BellGrande, Steak | 720 36 5 0 25 1,200 79 12 5 1 20
+Chips and Nacho Cheese Sauce | 220 13 1.5 0 0 280 24 2 1 0 3
+Nacho Fries | 350 21 2 0 0 790 36 3 1 0 4
+Large Nacho Fries | 500 29 2.5 0 0 1,090 52 5 1 0 6
+Cheesy Fiesta Potatoes | 240 12 1.5 0 <5 520 29 3 1 0 3
+Black Beans | 50 1.5 0 0 0 140 7 4 0 0 3
+Black Beans & Rice | 160 4.5 0 0 0 370 25 5 <1 0 4
+Pintos N Cheese | 170 6 3 0 10 680 19 7 1 <1 9
+Hash Brown | 170 11 1 0 0 330 14 2 <1 0 2
+== Sweets | sweet | 1 order
+Cinnamon Twists | 170 6 0 0 0 150 27 <1 11 0 2
+Cinnabon Delights, 2 pack | 170 11 3.5 0 5 70 15 <1 9 9 2
+Caramel Apple Empanada | 290 14 4.5 0 <5 250 38 1 15 0 3
+== Drinks | drink | 1 drink
+Mtn Dew Baja Blast, 16 oz | 220 0 0 0 0 65 59 0 59 59 0
+Mtn Dew Baja Blast, 20 oz | 280 0 0 0 0 80 74 0 74 74 0
+Mtn Dew Baja Blast, 30 oz | 420 0 0 0 0 120 111 0 111 111 0
+Mtn Dew Baja Blast Zero Sugar, 20 oz | 10 0 0 0 0 85 0 0 0 0 0
+Mtn Dew Baja Blast Freeze, 16 oz | 150 0 0 0 0 45 41 0 41 41 0
+Mtn Dew Baja Blast Freeze, 20 oz | 190 0 0 0 0 55 51 0 51 51 0
+Pepsi, 20 oz | 250 0 0 0 0 50 69 0 69 69 0
+Pepsi Zero Sugar, 20 oz | 0 0 0 0 0 105 0 0 0 0 0
+Diet Pepsi, 20 oz | 0 0 0 0 0 95 0 0 0 0 0
+Unsweetened Iced Tea, 20 oz | 0 0 0 0 0 180 0 0 0 0 0
+Premium Roast Coffee, hot | 0 0 0 0 0 5 0 0 0 0 0

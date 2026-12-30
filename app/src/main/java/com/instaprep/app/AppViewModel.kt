@@ -23,6 +23,8 @@ import com.instaprep.app.domain.DietIssue
 import com.instaprep.app.domain.GroceryBuilder
 import com.instaprep.app.domain.GrocerySection
 import com.instaprep.app.domain.PlannedMeal
+import com.instaprep.app.domain.Restaurant
+import com.instaprep.app.domain.Restaurants
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.importer.BulkImporter
 import com.instaprep.app.importer.ImageStore
@@ -35,6 +37,7 @@ import com.instaprep.app.domain.FoodInfo
 import com.instaprep.app.importer.OcrHelper
 import com.instaprep.app.importer.PhotoFetcher
 import com.instaprep.app.importer.RecipeParser
+import com.instaprep.app.importer.RestaurantMenus
 import com.instaprep.app.importer.SafeFetcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +73,9 @@ data class FoodMatches(
     val everyday: List<FoodHit> = emptyList(),
     val more: List<FoodHit> = emptyList(),
     val listProblem: Boolean = false,
+    /** Restaurant menu items that match, and the restaurant itself when the search names one. */
+    val eatingOut: List<FoodHit> = emptyList(),
+    val restaurant: Restaurant? = null,
 )
 
 sealed interface LinkImport {
@@ -397,18 +403,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val saved = recipes.value.filter { it.isFood }
         val mine = saved.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
             .sortedWith(compareByDescending<RecipeEntity> { it.favorite }.thenBy { it.title.lowercase() })
+        val menus = restaurants()
+        val named = Restaurants.named(menus, q)
+        val eatingOut = Restaurants.search(menus, q, limit = if (named != null) 20 else 5)
+            .map { RestaurantMenus.hit(it.restaurant, it.item) }
         val common = try {
-            FoodDatabase.search(getApplication<Application>(), q)
+            FoodDatabase.search(getApplication<Application>(), q, limit = 80)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("InstaPrep", "Couldn't read the built-in food list", e)
-            return FoodMatches(mine, emptyList(), emptyList(), listProblem = true)
+            return FoodMatches(mine, emptyList(), emptyList(), listProblem = true, eatingOut = eatingOut, restaurant = named)
         }
         // Don't list a food twice when it's already one of yours.
         val have = mine.mapNotNull { FoodInfo.fromJson(it.foodInfo) }
             .filter { it.source == FoodInfo.SOURCE_USDA }.mapNotNull { it.ref }.toSet()
-        return FoodMatches(mine, common.everyday.filter { it.info.ref !in have }, common.more.filter { it.info.ref !in have })
+        return FoodMatches(
+            mine = mine,
+            everyday = common.everyday.filter { it.info.ref !in have },
+            // USDA's 2018 entries for these restaurants would only repeat their menus with older numbers.
+            more = common.more.filter { it.info.ref !in have && !Restaurants.replaces(menus, it.name) }.take(30),
+            eatingOut = eatingOut,
+            restaurant = named,
+        )
+    }
+
+    /** The restaurant menus built into the app. Empty (and logged) if they can't be read. */
+    suspend fun restaurants(): List<Restaurant> = try {
+        RestaurantMenus.load(getApplication<Application>())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("InstaPrep", "Couldn't read the restaurant menus", e)
+        emptyList()
     }
 
     /**

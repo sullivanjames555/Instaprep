@@ -2,6 +2,25 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.9 (versionCode 11) — 2026-12-30
+
+### Added
+- **Restaurant menus built in, offline:** Tim Hortons, Taco Bell, McDonald's, Burger King, Applebee's and Olive Garden. About 450 items with calories, protein, carbs, fat, fiber, sugar and sodium, copied from each restaurant's own U.S. nutrition pages, with the date they were read.
+- **Lighter picks** at the top of each menu, for the person you're checking off for. They fit about a third of that person's daily calories (or what's left of the day, when logging), and rank by protein, with fat and high sodium counting against an item. Foods on that person's allergy and dislike lists are left out. Breakfast items show in the morning.
+- **Eating out** in "Log what you ate", "Add a food", and the plan's Add and Swap sheets. Typing works too: "big mac", "taco bell quesadilla", "tims".
+- Restaurant food stays off the grocery list and isn't suggested as a snack.
+
+### Changed
+- USDA's 2018 entries for these six restaurants no longer show in search, since their current menus replace them.
+- Other brands in the USDA list rank higher when you search for them by name ("wendys").
+
+### Known gaps
+- Tim Hortons' breakfast sandwiches, single donuts and Timbits aren't included yet. Its U.S. menu hides them later in the day.
+- Allergens aren't included for any restaurant.
+
+### Development
+- Menus live in `tools/restaurants/*.txt` and are built by `tools/build_restaurants.py`, which rejects rows whose calories don't match their protein, carbs and fat. The build fails if the app's copy is out of date.
+
 ## 0.2.8 (versionCode 10) — 2026-12-28
 
 ### Fixed

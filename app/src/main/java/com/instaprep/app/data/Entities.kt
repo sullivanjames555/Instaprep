@@ -66,6 +66,9 @@ data class RecipeEntity(
     val foodInfo: String? = null,
 ) {
     val isFood: Boolean get() = kind == "food"
+
+    /** Something from a restaurant's menu, as opposed to food you'd have at home. */
+    val isRestaurant: Boolean get() = isFood && foodInfo?.contains("\"source\":\"restaurant\"") == true
     val categoryOrDefault: String get() = category ?: Categories.DINNER
 
     /** The serving size, or, when the source doesn't give one, the share of the recipe. */
