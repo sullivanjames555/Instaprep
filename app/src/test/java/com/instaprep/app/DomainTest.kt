@@ -592,7 +592,9 @@ class RestaurantsTest {
         assertEquals("Burger King: Whopper", names("whopper").first())
         assertTrue(names("taco bell quesadilla").all { it.startsWith("Taco Bell: ") && "Quesadilla" in it })
         assertTrue(names("taco bell").isEmpty())
-        assertTrue(names("apple").none { it.startsWith("Applebee's") })
+        // "apple" finds apple dishes, not everything at Applebee's.
+        assertEquals("McDonald's: Apple Slices", names("apple").first())
+        assertTrue(names("apple").all { "Apple" in it.substringAfter(": ") })
         assertEquals(menu("Olive Garden").items, r.filter(menu("Olive Garden"), ""))
         assertTrue(r.filter(menu("Olive Garden"), "soup").size >= 4)
     }

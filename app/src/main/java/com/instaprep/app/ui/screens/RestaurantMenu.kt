@@ -100,29 +100,27 @@ internal fun LazyListScope.restaurantMatches(lookup: FoodLookup) {
 }
 
 private fun itemDetail(item: MenuItem): String = listOfNotNull(
-    item.portion,
     item.nutrients.calories?.let { "${it.whole()} cal" },
     item.nutrients.protein?.let { "${it.whole()} g protein" },
     item.nutrients.carbs?.let { "${it.whole()} g carbs" },
+    item.portion,
 ).joinToString(" · ")
 
 /** One restaurant's menu: lighter picks first, then every section. The search box filters it. */
 internal fun LazyListScope.restaurantMenu(lookup: FoodLookup, menu: Restaurant, lighter: LighterView?) {
     fun open(item: MenuItem) { lookup.picked = Picked.Hit(RestaurantMenus.hit(menu, item)) }
     item(key = "menu-top") {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { lookup.closeMenu() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to all foods")
-                }
-                Column {
-                    Text(menu.name, style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "From ${menu.source}: ${RestaurantMenus.edition(menu)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { lookup.closeMenu() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to all foods")
+            }
+            Column {
+                Text(menu.name, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "From ${menu.source}: ${RestaurantMenus.edition(menu)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

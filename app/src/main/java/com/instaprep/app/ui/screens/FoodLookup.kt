@@ -347,6 +347,8 @@ internal fun FoodForm(
         if (saved != null) {
             Text(saved.title, style = MaterialTheme.typography.titleLarge)
             Text("1 serving: ${saved.servingLabel}", style = MaterialTheme.typography.bodyMedium)
+        } else if (eatingOut) {
+            Text(name, style = MaterialTheme.typography.titleLarge)
         } else {
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(120) },
