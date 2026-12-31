@@ -18,8 +18,8 @@ android {
         applicationId = "com.instaprep.app" // never change: Android treats a new ID as a different app
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.2.11"
+        versionCode = 14
+        versionName = "0.2.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

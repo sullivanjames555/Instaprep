@@ -21,6 +21,9 @@ import com.instaprep.app.data.ThemeMode
 import com.instaprep.app.domain.CalorieCheck
 import com.instaprep.app.domain.CalorieEstimate
 import com.instaprep.app.domain.CalorieFinding
+import com.instaprep.app.domain.CheckedLine
+import com.instaprep.app.domain.IngredientMatch
+import com.instaprep.app.domain.IngredientTable
 import com.instaprep.app.domain.DietCheck
 import com.instaprep.app.domain.RecipeNutrition
 import com.instaprep.app.domain.DietIssue
@@ -251,20 +254,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- Calorie check ----------
-    private val estimates = java.util.concurrent.ConcurrentHashMap<Pair<List<String>, Int>, CalorieEstimate>()
+    private val estimates = java.util.concurrent.ConcurrentHashMap<Triple<List<String>, Int, List<IngredientMatch>>, CalorieEstimate>()
 
-    /** Adds up [ingredients] and compares a serving with the [listed] calories. */
-    suspend fun checkCalories(ingredients: List<String>, servings: Int, listed: Double?): CalorieFinding =
+    /** Adds up [ingredients] (with the foods picked for them) and compares a serving with the [listed] calories. */
+    suspend fun checkCalories(
+        ingredients: List<String>,
+        servings: Int,
+        listed: Double?,
+        matches: List<IngredientMatch> = emptyList(),
+    ): CalorieFinding =
         withContext(Dispatchers.Default) {
             val table = IngredientList.load(getApplication())
             if (estimates.size > 500) estimates.clear()
-            val estimate = estimates.getOrPut(ingredients to servings) { CalorieCheck.estimate(table, ingredients, servings) }
+            val estimate = estimates.getOrPut(Triple(ingredients, servings, matches)) {
+                CalorieCheck.estimate(table, ingredients, servings, matches)
+            }
             CalorieCheck.compare(listed, estimate)
         }
 
     suspend fun checkCalories(recipe: RecipeEntity): CalorieFinding? =
         if (!RecipeNutrition.canCheck(recipe)) null
-        else checkCalories(recipe.ingredients, recipe.servings, RecipeNutrition.listed(recipe).calories)
+        else checkCalories(recipe.ingredients, recipe.servings, RecipeNutrition.listed(recipe).calories, RecipeNutrition.matches(recipe))
+
+    /** How one ingredient line reads on its own, before a food is picked for it. */
+    suspend fun readIngredient(line: String): CheckedLine =
+        withContext(Dispatchers.Default) { CalorieCheck.check(IngredientList.load(getApplication()), line) }
+
+    /** Common cooking ingredients, with cups, spoons and usual sizes, for picking one in a recipe. */
+    suspend fun searchIngredients(query: String): List<FoodHit> = withContext(Dispatchers.Default) {
+        IngredientList.load(getApplication()).search(query).mapNotNull { i -> i.toFood()?.let { FoodHit(i.label, "", it) } }
+    }
+
+    /** Foods already picked for an ingredient in any recipe, so a product only has to be scanned once. */
+    suspend fun foodsUsedInRecipes(query: String): List<IngredientMatch> = withContext(Dispatchers.Default) {
+        val words = IngredientTable.words(query)
+        recipes.value.filter { it.ingredientMatches != null }.sortedByDescending { it.updatedAt }
+            .flatMap { RecipeNutrition.matches(it) }
+            .filter { m -> m.food != null && m.food.source != FoodInfo.SOURCE_BUILT_IN }
+            .distinctBy { it.food?.ref ?: it.name.lowercase() }
+            .filter { m ->
+                val has = IngredientTable.words(m.name + " " + m.line)
+                words.all { w -> has.any { it.startsWith(w) } }
+            }
+            .take(6)
+    }
 
     /** Every recipe's calorie check, by recipe id. Null until the first pass is done; only worked out while shown. */
     val calorieChecks: StateFlow<Map<Long, CalorieFinding>?> = recipes

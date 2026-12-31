@@ -9,6 +9,8 @@ class KnownIngredient(
     /** Null for things with next to no calories in the amounts recipes use (salt, herbs, water). */
     val per100: Nutrients?,
     private val weights: Map<String, Double>,
+    /** Names for the same thing share a row. */
+    internal val row: Int = 0,
 ) {
     internal val words: List<String> = IngredientTable.words(name)
 
@@ -24,12 +26,50 @@ class KnownIngredient(
     /** Grams in one teaspoon. */
     val teaspoon: Double?
         get() = weights["tsp"] ?: weights["tbsp"]?.div(3) ?: weights["cup"]?.div(48)
+
+    /** As a food that can be picked for a recipe, with its usual measures. Null when there's nothing to count. */
+    fun toFood(): FoodInfo? {
+        if (per100 == null) return null
+        val drained = weights["keep"] ?: 1.0
+        val portions = listOfNotNull(
+            weights["each"]?.let { Portion(if (weights["sm"] != null || weights["lg"] != null) "1 medium" else "1 whole", it) },
+            weights["sm"]?.let { Portion("1 small", it) },
+            weights["lg"]?.let { Portion("1 large", it) },
+            weights["cup"]?.let { Portion("1 cup", it) },
+            weights["can"]?.let { Portion(if (drained < 1) "1 can (drained)" else "1 can", it * drained) },
+            weights["pkg"]?.let { Portion("1 package", it) },
+        ) + listOf("scoop", "slice", "clove", "stalk", "head", "bunch", "stick", "link", "packet")
+            .mapNotNull { k -> weights[k]?.let { Portion("1 $k", it) } }
+        return FoodInfo(
+            source = FoodInfo.SOURCE_BUILT_IN,
+            ref = name,
+            per100g = per100,
+            portions = portions.ifEmpty { listOf(Portion("1 lb", 453.592)) },
+        )
+    }
 }
 
 /** The bundled ingredient list (built by tools/build_ingredients.py, mostly from USDA data). */
 class IngredientTable(private val foods: List<KnownIngredient>) {
 
     val size: Int get() = foods.size
+
+    /** Ingredients whose name has every word of [query] in it, as you type ("chick br" finds chicken breast). */
+    fun search(query: String, limit: Int = 12): List<KnownIngredient> {
+        val wanted = words(query)
+        if (wanted.isEmpty()) return emptyList()
+        return foods.asSequence()
+            .filter { f -> f.per100 != null && wanted.all { w -> f.words.any { it.startsWith(w) } } }
+            .sortedWith(
+                compareByDescending<KnownIngredient> { it.words.toSet() == wanted.toSet() }
+                    .thenByDescending { it.words.first().startsWith(wanted.first()) }
+                    .thenBy { it.words.size }
+                    .thenBy { it.row },
+            )
+            .distinctBy { it.row }
+            .take(limit)
+            .toList()
+    }
 
     /** Ingredients by the first word of their name, so a lookup doesn't go through the whole list. */
     private val byWord = foods.withIndex().filter { it.value.words.isNotEmpty() }.groupBy { it.value.words.first() }
@@ -59,10 +99,10 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
 
         fun parse(text: String): IngredientTable {
             val foods = mutableListOf<KnownIngredient>()
-            for (line in text.lineSequence()) {
+            for ((row, line) in text.lineSequence().withIndex()) {
                 if (line.isBlank() || line.startsWith("#")) continue
                 if (line.startsWith("~")) {
-                    line.drop(1).split(',').forEach { foods += KnownIngredient(it, null, emptyMap()) }
+                    line.drop(1).split(',').forEach { foods += KnownIngredient(it, null, emptyMap(), row) }
                     continue
                 }
                 val (names, values, sizes) = line.split('|')
@@ -70,7 +110,7 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
                 val per100 = Nutrients(v[0], v[1], v[2], v[3])
                 val weights = sizes.split(' ').filter { '=' in it }
                     .associate { it.substringBefore('=') to it.substringAfter('=').toDouble() }
-                names.split(',').forEach { foods += KnownIngredient(it, per100, weights) }
+                names.split(',').forEach { foods += KnownIngredient(it, per100, weights, row) }
             }
             return IngredientTable(foods)
         }
@@ -108,7 +148,7 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
         private val splitter = Regex("[^a-z0-9]+")
 
         /** "93/7 Lean Ground Turkey" becomes [93, ground, turkey]. */
-        internal fun words(text: String): List<String> {
+        fun words(text: String): List<String> {
             var t = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(accents, "")
             for ((from, to) in spellings) t = t.replace(from, to)
             var hasPercent = false
@@ -143,8 +183,17 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
 sealed class CheckedLine {
     abstract val text: String
 
+    /** What this line adds to the whole recipe; null when it isn't counted. */
+    open val nutrients: Nutrients? get() = null
+
+    /** Counted with the food you picked for it. */
+    data class Matched(override val text: String, val match: IngredientMatch) : CheckedLine() {
+        override val nutrients: Nutrients get() = match.nutrients
+    }
+
+    /** Counted with InstaPrep's guess. */
     data class Counted(override val text: String, val food: KnownIngredient, val grams: Double) : CheckedLine() {
-        val nutrients: Nutrients get() = food.per100!!.times(grams / 100)
+        override val nutrients: Nutrients get() = food.per100!!.times(grams / 100)
     }
 
     /** Salt, herbs, headings: nothing to count. */
@@ -158,15 +207,30 @@ sealed class CheckedLine {
 }
 
 /** What a recipe's ingredients add up to. */
-data class CalorieEstimate(val lines: List<CheckedLine>, val servings: Int) {
-    val counted: List<CheckedLine.Counted> = lines.filterIsInstance<CheckedLine.Counted>()
+data class CalorieEstimate(
+    /** For each ingredient line, how it was read; "1 egg + 2 egg whites" is two readings. */
+    val perLine: List<List<CheckedLine>>,
+    val servings: Int,
+) {
+    val lines: List<CheckedLine> = perLine.flatten()
+    val counted: List<CheckedLine> = lines.filter { it.nutrients != null }
+    val matched: List<CheckedLine.Matched> = lines.filterIsInstance<CheckedLine.Matched>()
     val unknown: List<CheckedLine.Unknown> = lines.filterIsInstance<CheckedLine.Unknown>()
     val leftOut: List<CheckedLine.LeftOut> = lines.filterIsInstance<CheckedLine.LeftOut>()
 
     /** Every ingredient that matters was counted. */
     val isComplete: Boolean get() = counted.isNotEmpty() && unknown.isEmpty()
 
-    val perServing: Nutrients = counted.map { it.nutrients }.let { all ->
+    /** Nothing in the total is a guess: you picked the food for every line that counts. */
+    val isAllMatched: Boolean get() = isComplete && matched.size == counted.size
+
+    /** The whole recipe. */
+    val total: Nutrients = counted.mapNotNull { it.nutrients }.let { all ->
+        fun sum(pick: (Nutrients) -> Double?) = all.sumOf { pick(it) ?: 0.0 }
+        Nutrients(sum { it.calories }, sum { it.protein }, sum { it.carbs }, sum { it.fat })
+    }
+
+    val perServing: Nutrients = counted.mapNotNull { it.nutrients }.let { all ->
         fun sum(pick: (Nutrients) -> Double?) = all.sumOf { pick(it) ?: 0.0 } / servings.coerceAtLeast(1)
         Nutrients(sum { it.calories }, sum { it.protein }, sum { it.carbs }, sum { it.fat })
     }
@@ -179,7 +243,7 @@ data class CalorieFinding(
     val listed: Double?,
     val estimate: CalorieEstimate,
     /** The bun, rice or pasta the listed number seems to leave out: without it, it fits. */
-    val sideNotCounted: CheckedLine.Counted? = null,
+    val sideNotCounted: CheckedLine? = null,
 ) {
     enum class Verdict {
         /** The listed calories agree with the ingredients. */
@@ -201,8 +265,26 @@ data class CalorieFinding(
 
 object CalorieCheck {
 
-    fun estimate(table: IngredientTable, ingredients: List<String>, servings: Int): CalorieEstimate =
-        CalorieEstimate(ingredients.filter { it.isNotBlank() }.flatMap { checkAll(table, it) }, servings.coerceAtLeast(1))
+    /** Adds up [ingredients]: with the food you matched to a line where there is one, otherwise with a guess. */
+    fun estimate(
+        table: IngredientTable,
+        ingredients: List<String>,
+        servings: Int,
+        matches: List<IngredientMatch> = emptyList(),
+    ): CalorieEstimate {
+        val byLine = matches.associateBy { it.line }
+        return CalorieEstimate(
+            ingredients.filter { it.isNotBlank() }.map { line ->
+                val m = byLine[line]
+                when {
+                    m == null -> checkAll(table, line)
+                    m.isLeftOut -> listOf(CheckedLine.LeftOut(line, "you left it out"))
+                    else -> listOf(CheckedLine.Matched(line, m))
+                }
+            },
+            servings.coerceAtLeast(1),
+        )
+    }
 
     private val twoThings = Regex("^(.*[A-Za-z]{3}.*?)\\s+(?:\\+|plus|and|&)\\s+(\\d.*)$", RegexOption.IGNORE_CASE)
 
@@ -238,9 +320,16 @@ object CalorieCheck {
     private val side = Regex("\\b(?:for|to) serv(?:e|ing)\\b|\\bserve[ds]? with\\b", RegexOption.IGNORE_CASE)
     private val sideFoods = setOf("bun", "roll", "bread", "tortilla", "shell", "pita", "naan", "flatbread")
 
-    private fun sideLeftOut(listed: Double, estimate: CalorieEstimate): CheckedLine.Counted? = estimate.counted
-        .filter { side.containsMatchIn(it.text) || it.food.words.last() in sideFoods }
-        .map { it to abs(estimate.calories - (it.nutrients.calories ?: 0.0) / estimate.servings - listed) }
+    private fun sideLeftOut(listed: Double, estimate: CalorieEstimate): CheckedLine? = estimate.counted
+        .filter { l ->
+            val name = when (l) {
+                is CheckedLine.Counted -> l.food.words
+                is CheckedLine.Matched -> IngredientTable.words(l.match.name)
+                else -> emptyList()
+            }
+            side.containsMatchIn(l.text) || name.lastOrNull() in sideFoods
+        }
+        .map { it to abs(estimate.calories - (it.nutrients?.calories ?: 0.0) / estimate.servings - listed) }
         .filter { (_, gap) -> gap <= maxOf(50.0, listed * 0.2) }
         .minByOrNull { it.second }?.first
 
@@ -338,7 +427,7 @@ object CalorieCheck {
             wide = IngredientParser.parseNumber(m.groupValues[1])
             text = text.substring(m.range.last + 1)
             if (onePiece.containsMatchIn(text)) text = "1 $text"
-            else if (!text.first().isDigit()) return if (known(table, text)?.per100 == null) CheckedLine.Nothing(line) else CheckedLine.Unknown(line, "no amount given")
+            else if (text.firstOrNull()?.isDigit() != true) return if (known(table, text)?.per100 == null) CheckedLine.Nothing(line) else CheckedLine.Unknown(line, "no amount given")
         }
         val q = quantity.find(text)
         if (q == null) {

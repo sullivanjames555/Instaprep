@@ -277,7 +277,7 @@ internal fun LazyListScope.moreFoods(lookup: FoodLookup) {
 
 // ---------- The form ----------
 
-enum class FoodFormMode { SAVE, LOG, PLAN }
+enum class FoodFormMode { SAVE, LOG, PLAN, INGREDIENT }
 
 /** What was chosen on the form. [info] is null for something already saved. */
 data class FoodChoice(val name: String, val info: FoodInfo?, val category: String, val slot: Slot, val amount: Double)
@@ -295,7 +295,7 @@ internal fun slotNow(): Slot {
 
 /**
  * Details for one food: name, portion and nutrition; for hand entry, the label numbers.
- * SAVE asks for a category, LOG for the meal and how much was eaten, PLAN for how many to plan.
+ * SAVE asks for a category, LOG for the meal and how much was eaten, PLAN for how many to plan, INGREDIENT for nothing more.
  */
 @Composable
 internal fun FoodForm(
@@ -403,6 +403,7 @@ internal fun FoodForm(
                     Categories.all.forEach { c -> FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c) }) }
                 }
             }
+            FoodFormMode.INGREDIENT -> Unit
             FoodFormMode.LOG -> {
                 Text("Which meal?", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

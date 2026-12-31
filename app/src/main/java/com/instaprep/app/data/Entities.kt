@@ -67,6 +67,8 @@ data class RecipeEntity(
     // v7: set while the numbers above are InstaPrep's estimate from the ingredients. It keeps what the
     // recipe itself listed (see ListedNutrition), so the estimate can be undone.
     val listedNutrition: String? = null,
+    // v8: the foods picked for ingredient lines, as JSON (see domain/IngredientMatch.kt).
+    val ingredientMatches: String? = null,
 ) {
     /** The nutrition was worked out from the ingredients, not listed by the source or typed in. */
     val isEstimated: Boolean get() = listedNutrition != null

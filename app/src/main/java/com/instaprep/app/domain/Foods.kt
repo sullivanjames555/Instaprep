@@ -55,6 +55,7 @@ data class FoodInfo(
             SOURCE_USDA -> "USDA FoodData Central"
             SOURCE_OFF -> "Open Food Facts"
             SOURCE_RESTAURANT -> "the restaurant's own nutrition info"
+            SOURCE_BUILT_IN -> "InstaPrep's ingredient list (mostly USDA averages)"
             else -> "Entered by hand"
         }
 
@@ -73,6 +74,8 @@ data class FoodInfo(
         const val SOURCE_OFF = "off"
         const val SOURCE_MANUAL = "manual"
         const val SOURCE_RESTAURANT = "restaurant"
+        /** The list the calorie check uses (tools/ingredients.txt). */
+        const val SOURCE_BUILT_IN = "ingredient"
 
         fun fromJson(json: String?): FoodInfo? = runCatching {
             val o = JSONObject(json ?: return null)

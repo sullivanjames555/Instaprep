@@ -197,7 +197,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun eatenDao(): EatenDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val NAME = "instaprep.db"
 
         /** v0.1 -> v0.2: recipe photos, favorites, categories, tags; calendar, household and grocery tables. */
@@ -273,8 +273,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v0.2.11 -> v0.2.12: the foods picked for a recipe's ingredients. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recipes` ADD COLUMN `ingredientMatches` TEXT")
+            }
+        }
+
         val ALL_MIGRATIONS =
-            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
         @Volatile
         private var instance: AppDatabase? = null

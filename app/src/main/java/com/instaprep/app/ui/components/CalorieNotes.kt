@@ -41,6 +41,8 @@ fun CalorieNote(
     onUse: () -> Unit,
     onUndo: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the recipe's ingredients to match them to foods; null where they're already on screen. */
+    onMatch: (() -> Unit)? = null,
 ) {
     var showDetails by remember { mutableStateOf(false) }
     val listed = finding.listed?.whole()
@@ -49,15 +51,14 @@ fun CalorieNote(
         Text(
             when {
                 !estimated -> RecipeNutrition.message(finding)
-                listed != null -> "These numbers are InstaPrep's estimate from the ingredients. The recipe itself lists $listed calories."
-                else -> "These numbers are InstaPrep's estimate from the ingredients. The recipe itself doesn't list any."
+                else -> RecipeNutrition.estimateMessage(finding)
             },
             style = MaterialTheme.typography.bodyMedium,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             if (canUse) {
                 FilledTonalButton(onClick = onUse) {
-                    Text("Use ${RecipeNutrition.roundCalories(finding.estimate.calories)} calories")
+                    Text("Use ${RecipeNutrition.calories(finding.estimate)} calories")
                 }
             }
             if (estimated) {
@@ -65,6 +66,9 @@ fun CalorieNote(
             }
             if (finding.estimate.counted.isNotEmpty()) {
                 TextButton(onClick = { showDetails = true }) { Text("How it adds up") }
+            }
+            if (onMatch != null && !finding.estimate.isAllMatched) {
+                TextButton(onClick = onMatch) { Text("Match foods") }
             }
         }
     }
@@ -75,7 +79,8 @@ fun CalorieNote(
 @Composable
 fun CalorieBreakdownDialog(estimate: CalorieEstimate, onDismiss: () -> Unit) {
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    val total = estimate.counted.sumOf { it.nutrients.calories ?: 0.0 }
+    val total = estimate.total.calories ?: 0.0
+    val matched = estimate.matched.size
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("How it adds up") },
@@ -88,6 +93,8 @@ fun CalorieBreakdownDialog(estimate: CalorieEstimate, onDismiss: () -> Unit) {
                             Text(
                                 when (line) {
                                     is CheckedLine.Counted -> "about ${amount(line.grams)} g ${line.food.label}"
+                                    is CheckedLine.Matched ->
+                                        (line.match.grams?.let { "${amount(it)} g " } ?: "") + line.match.name + ", your match"
                                     is CheckedLine.LeftOut -> "Not counted: ${line.why}"
                                     is CheckedLine.Unknown -> "Not counted: ${line.why}"
                                     is CheckedLine.Nothing -> ""
@@ -96,8 +103,8 @@ fun CalorieBreakdownDialog(estimate: CalorieEstimate, onDismiss: () -> Unit) {
                                 color = if (line is CheckedLine.Unknown) MaterialTheme.colorScheme.error else soft,
                             )
                         }
-                        if (line is CheckedLine.Counted) {
-                            Text("${(line.nutrients.calories ?: 0.0).whole()}", style = MaterialTheme.typography.bodyMedium)
+                        line.nutrients?.let {
+                            Text("${(it.calories ?: 0.0).whole()}", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -113,13 +120,17 @@ fun CalorieBreakdownDialog(estimate: CalorieEstimate, onDismiss: () -> Unit) {
                             Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "about ${RecipeNutrition.roundCalories(estimate.calories)} cal",
+                            (if (estimate.isAllMatched) "" else "about ") + "${RecipeNutrition.calories(estimate)} cal",
                             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                         )
                     }
                     Text(
-                        "Mostly USDA averages, so it's a close estimate, not a lab result. Brands, how lean the meat is and " +
-                            "what you drain or trim all change it. Salt, herbs and water aren't shown.",
+                        when {
+                            estimate.isAllMatched -> "Every ingredient is matched to the food you picked. Salt, herbs and water aren't shown."
+                            else -> (if (matched > 0) "You matched $matched of ${estimate.counted.size}. The rest are" else "Mostly") +
+                                " USDA averages, so it's a close estimate, not a lab result. Brands, how lean the meat is and what " +
+                                "you drain or trim all change it. Salt, herbs and water aren't shown."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = soft,
                         modifier = Modifier.padding(top = 8.dp),

@@ -22,6 +22,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,11 +53,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.domain.CalorieEstimate
 import com.instaprep.app.domain.CalorieFinding
 import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.IngredientMatch
 import com.instaprep.app.domain.ListedNutrition
 import com.instaprep.app.domain.Nutrients
 import com.instaprep.app.domain.RecipeNutrition
+import com.instaprep.app.ui.components.AppCard
 import com.instaprep.app.ui.components.CalorieNote
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.data.Categories
@@ -63,6 +69,7 @@ import com.instaprep.app.ui.components.PhotoButtons
 import com.instaprep.app.ui.components.RecipeImage
 import com.instaprep.app.ui.components.rememberPhotoPicker
 import com.instaprep.app.ui.components.toLines
+import com.instaprep.app.ui.components.whole
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -94,17 +101,39 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
     val estimateInUse = listedNutrition != null && estimateTexts == listOf(calories, protein, carbs, fat)
     val typed = Nutrients(calories.toDoubleOrNull(), protein.toDoubleOrNull(), carbs.toDoubleOrNull(), fat.toDoubleOrNull())
     val servingCount = servings.toIntOrNull()?.coerceAtLeast(1) ?: 1
-    val finding by produceState<CalorieFinding?>(null, ingredients, servingCount, typed.calories, estimateInUse) {
+    val lines = remember(ingredients) { ingredients.toLines() }
+    // Foods picked for ingredients. A line that's gone keeps its food here in case it comes back while you edit.
+    var matches by remember(start) { mutableStateOf(RecipeNutrition.matches(start)) }
+    val activeMatches = remember(matches, lines) { IngredientMatch.follow(matches, lines) }
+    val finding by produceState<CalorieFinding?>(null, lines, servingCount, typed.calories, estimateInUse, activeMatches) {
         delay(300) // wait for a pause in the typing
-        val lines = ingredients.toLines()
         val listed = if (estimateInUse) ListedNutrition.decode(listedNutrition)?.calories else typed.calories
-        value = if (start.isFood || lines.isEmpty()) null else vm.checkCalories(lines, servingCount, listed)
+        value = if (start.isFood || lines.isEmpty()) null else vm.checkCalories(lines, servingCount, listed, activeMatches)
     }
     fun fill(n: Nutrients) {
         calories = n.calories?.let { numberText(it) }.orEmpty()
         protein = n.protein?.let { numberText(it) }.orEmpty()
         carbs = n.carbs?.let { numberText(it) }.orEmpty()
         fat = n.fat?.let { numberText(it) }.orEmpty()
+    }
+    fun useEstimate(e: CalorieEstimate) {
+        if (!estimateInUse) listedNutrition = ListedNutrition.encode(typed)
+        fill(RecipeNutrition.rounded(e))
+        estimateTexts = listOf(calories, protein, carbs, fat)
+    }
+    // Set once you pick a food for an ingredient: with no nutrition typed in, the recipe then uses what they add up to.
+    var pickedFoods by remember(start) { mutableStateOf(false) }
+    val nothingTyped = listOf(calories, protein, carbs, fat).all { it.isBlank() }
+    LaunchedEffect(finding) {
+        val e = finding?.estimate ?: return@LaunchedEffect
+        if (estimateInUse && e.counted.isNotEmpty() || (pickedFoods && nothingTyped && e.isComplete)) useEstimate(e)
+    }
+    var asText by remember(start) { mutableStateOf(false) }
+    var newLine by remember(start) { mutableStateOf("") }
+    var sheet by remember(start) { mutableStateOf<IngredientTarget?>(null) }
+    fun addLines(text: String) {
+        ingredients = (ingredients.toLines() + text.toLines()).joinToString("\n")
+        newLine = ""
     }
     var saving by remember { mutableStateOf(false) }
     val members by vm.members.collectAsState()
@@ -132,7 +161,15 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (isNew) "Review recipe" else "Edit recipe") },
+                title = {
+                    Text(
+                        when {
+                            !isNew -> "Edit recipe"
+                            start.ingredients.isEmpty() && start.steps.isEmpty() -> "New recipe"
+                            else -> "Review recipe"
+                        },
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (isNew) vm.discardDraftImage(start)
@@ -145,6 +182,8 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                         enabled = title.isNotBlank() && !saving,
                         onClick = {
                             saving = true
+                            // An ingredient typed in the box but not added yet still counts.
+                            val allLines = lines + newLine.toLines()
                             val updated = start.copy(
                                 title = title.trim(),
                                 sourceUrl = sourceUrl.trim().ifBlank { null },
@@ -161,17 +200,16 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                                 fat = typed.fat,
                                 // Numbers typed in by hand are yours, not an estimate.
                                 listedNutrition = if (estimateInUse) listedNutrition else null,
-                                ingredients = ingredients.toLines(),
+                                ingredients = allLines,
+                                ingredientMatches = IngredientMatch.toJson(IngredientMatch.follow(matches, allLines)),
                                 steps = steps.toLines(),
                                 notes = notes.trim(),
                                 imagePath = imagePath,
                                 imageSourceUrl = if (imagePath == start.imagePath) start.imageSourceUrl else null,
                             )
                             scope.launch {
-                                // An estimate follows the ingredients and servings when those were changed.
-                                val redo = updated.isEstimated &&
-                                    (updated.ingredients != start.ingredients || updated.servings != start.servings)
-                                val estimate = if (redo) vm.checkCalories(updated)?.estimate else null
+                                // An estimate follows the ingredients, servings and foods as they are now.
+                                val estimate = if (updated.isEstimated || (pickedFoods && nothingTyped)) vm.checkCalories(updated)?.estimate else null
                                 onSaved(vm.save(if (estimate == null) updated else RecipeNutrition.withEstimate(updated, estimate)))
                             }
                         },
@@ -229,6 +267,23 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                 Field("Cook min", cook, { cook = it }, Modifier.weight(1f), KeyboardType.Number)
             }
             Field("Serving size, e.g. 1½ cups or 2 tacos (optional)", servingSize, { servingSize = it.take(80) })
+            if (start.isFood) {
+                Field("Grocery list line", ingredients, { ingredients = it }, minLines = 1)
+            } else {
+                IngredientsSection(
+                    lines = lines,
+                    finding = finding,
+                    asText = asText,
+                    onAsText = { asText = it },
+                    text = ingredients,
+                    onText = { ingredients = it },
+                    newLine = newLine,
+                    onNewLine = { newLine = it },
+                    onAdd = { addLines(it) },
+                    onOpen = { i -> sheet = IngredientTarget(i, lines[i], activeMatches.firstOrNull { it.line == lines[i] }) },
+                    onLookUp = { scan -> sheet = IngredientTarget(null, "", null, scan) },
+                )
+            }
             Text("Nutrition per serving", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Calories", calories, { calories = it }, Modifier.weight(1f), KeyboardType.Decimal)
@@ -242,24 +297,103 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                 CalorieNote(
                     finding = f,
                     estimated = estimateInUse,
-                    onUse = {
-                        listedNutrition = ListedNutrition.encode(typed)
-                        fill(RecipeNutrition.rounded(f.estimate))
-                        estimateTexts = listOf(calories, protein, carbs, fat)
-                    },
+                    onUse = { useEstimate(f.estimate) },
                     onUndo = {
                         ListedNutrition.decode(listedNutrition)?.let { fill(it) }
                         listedNutrition = null
                         estimateTexts = null
+                        pickedFoods = false
                     },
                 )
             }
-            Field("Ingredients (one per line)", ingredients, { ingredients = it }, minLines = 6)
             Field("Steps (one per line)", steps, { steps = it }, minLines = 6)
             Field("Notes", notes, { notes = it }, minLines = 3)
             androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
         }
     }
+
+    sheet?.let { target ->
+        IngredientSheet(
+            vm = vm,
+            target = target,
+            onDismiss = { sheet = null },
+            onSave = { line, match ->
+                val i = target.index
+                ingredients = (if (i == null) lines + line else lines.mapIndexed { n, l -> if (n == i) line else l }).joinToString("\n")
+                matches = activeMatches.filterNot { it.line == target.line || it.line == line } + listOfNotNull(match)
+                if (match != null) pickedFoods = true
+                sheet = null
+            },
+            onRemove = {
+                ingredients = lines.filterIndexed { n, _ -> n != target.index }.joinToString("\n")
+                sheet = null
+            },
+        )
+    }
+}
+
+/** The recipe's ingredients with the calories each one adds, and ways to add more: look up, scan, type or paste. */
+@Composable
+private fun IngredientsSection(
+    lines: List<String>,
+    finding: CalorieFinding?,
+    asText: Boolean,
+    onAsText: (Boolean) -> Unit,
+    text: String,
+    onText: (String) -> Unit,
+    newLine: String,
+    onNewLine: (String) -> Unit,
+    onAdd: (String) -> Unit,
+    onOpen: (Int) -> Unit,
+    onLookUp: (scan: Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+        Text("Ingredients", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onAsText(!asText) }) { Text(if (asText) "Show calories" else "Edit as text") }
+    }
+    if (asText) {
+        Field("Ingredients (one per line)", text, onText, minLines = 6)
+        return
+    }
+    // Readings are looked up by the line's text: while a new check runs, unchanged lines keep theirs.
+    val readings = remember(finding) {
+        finding?.estimate?.perLine.orEmpty().filter { it.isNotEmpty() }.associateBy { r -> r.first().text }
+    }
+    if (lines.isEmpty()) {
+        Text(
+            "Look up what goes in, scan it, or type it. InstaPrep shows the calories for each ingredient.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        AppCard(Modifier.fillMaxWidth()) {
+            Column {
+                lines.forEachIndexed { i, line -> IngredientRow(line, readings[line], onClick = { onOpen(i) }) }
+                finding?.estimate?.total?.calories?.takeIf { it > 0 }?.let {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Whole recipe", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Text("${it.whole()} cal", style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+        }
+        Text(
+            "Tap an ingredient to match it to a food, or to change or remove it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { onLookUp(false) }, shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Look up a food", Modifier.padding(start = 6.dp))
+        }
+        OutlinedButton(onClick = { onLookUp(true) }, shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Scan", Modifier.padding(start = 6.dp))
+        }
+    }
+    TypeIngredient(newLine, onNewLine, onAdd)
 }
 
 @Composable

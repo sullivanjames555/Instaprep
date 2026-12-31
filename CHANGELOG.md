@@ -2,6 +2,21 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.12 (versionCode 14) — 2026-12-31
+
+### Added
+- **Look up foods while adding a recipe.** The recipe editor now lists each ingredient with the calories it adds and what InstaPrep guessed it is. Add more by looking up a food, scanning a barcode, typing the numbers from a label, or just typing the ingredient.
+- **Match an ingredient to the exact food.** Tap any ingredient to pick or scan what you really use. The amount is read from the recipe ("1½ lb", "2 cups", "12 buns") and can be changed. You can also reword an ingredient, leave it out of the count or remove it.
+- With no nutrition typed in, a recipe uses what its foods add up to as soon as you've picked one. The recipe page says how many ingredients you matched and how many are guesses.
+- Products matched in one recipe show up first the next time, so they only need scanning once.
+
+### Changed
+- In the recipe editor, ingredients come before nutrition. "Edit as text" brings back the plain list for pasting.
+- The database is now version 8. Matched foods are included in backups.
+
+### Fixed
+- An ingredient line with only a size, like "7-inch", could crash the calorie check.
+
 ## 0.2.11 (versionCode 13) — 2026-12-31
 
 ### Changed

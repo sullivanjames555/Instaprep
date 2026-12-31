@@ -329,6 +329,7 @@ object JsonMapping {
         .put("servingSize", r.servingSize ?: JSONObject.NULL)
         .put("kind", r.kind ?: JSONObject.NULL).put("foodInfo", r.foodInfo ?: JSONObject.NULL)
         .put("listedNutrition", r.listedNutrition ?: JSONObject.NULL)
+        .put("ingredientMatches", r.ingredientMatches ?: JSONObject.NULL)
         .put("category", r.category ?: JSONObject.NULL).put("tags", r.tags ?: JSONObject.NULL).put("updatedAt", r.updatedAt)
 
     private fun recipeFrom(o: JSONObject): RecipeEntity {
@@ -350,6 +351,7 @@ object JsonMapping {
             kind = o.optNullableString("kind")?.takeIf { it == "food" },
             foodInfo = o.optNullableString("foodInfo")?.take(20_000),
             listedNutrition = o.optNullableString("listedNutrition")?.take(100),
+            ingredientMatches = o.optNullableString("ingredientMatches")?.takeIf { it.length <= 200_000 },
             category = o.optNullableString("category"), tags = o.optNullableString("tags"),
             updatedAt = o.optLong("updatedAt", 0L),
         )

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.instaprep.app.data.HouseholdMemberEntity
@@ -183,6 +185,61 @@ class AppSmokeTest {
         } finally {
             runBlocking { repo.snapshot().plan.firstOrNull { it.id == entry }?.let { repo.deletePlanEntry(it) } }
         }
+    }
+
+    private fun field(label: String) = rule.onNode(hasSetTextAction() and hasText(label))
+
+    /** A recipe built from looked-up and typed ingredients: each one shows its calories, and the total fills itself in. */
+    @Test
+    fun recipeFromLookedUpFoods() {
+        tap("Import")
+        scrollTap("Or type a recipe in by hand")
+        waitFor("New recipe")
+        field("Recipe name").performTextInput("Test turkey and rice")
+        scrollTap("Look up a food")
+        waitFor("Add an ingredient")
+        field("Search foods, e.g. ground turkey").performTextInput("ground turkey")
+        waitFor("ground turkey breast"); shot("40-look-up-ingredient")
+        tap("ground turkey breast")
+        waitFor("How much goes in?")
+        field("Amount in the whole recipe").performTextReplacement("1.5")
+        rule.onNode(hasText("lb") and isSelectable()).performScrollTo().performClick()
+        rule.waitForIdle(); shot("41-how-much-goes-in")
+        scrollTap("Add to recipe")
+        waitFor("1½ lb ground turkey breast")
+        field("Or type one, e.g. 2 cups cooked rice").performScrollTo().performTextInput("3 cups cooked rice")
+        scrollTap("Add")
+        waitFor("Guess: 474 g cooked rice")
+        waitFor("1 of 2 matched by you", substring = true)
+        rule.onAllNodesWithText("Whole recipe").onFirst().performScrollTo(); shot("42-ingredients-with-calories")
+        try {
+            tap("Save")
+            waitFor("Per serving (estimate)"); shot("43-recipe-from-foods")
+        } finally {
+            val repo = Repository(rule.activity)
+            runBlocking { repo.snapshot().recipes.firstOrNull { it.title == "Test turkey and rice" }?.let { repo.deleteRecipe(it) } }
+        }
+    }
+
+    /** Tapping an ingredient of a recipe you already have matches it to a food, and it's still there after saving. */
+    @Test
+    fun matchAnIngredient() {
+        tab("Recipes")
+        tap("Turkey Tacos")
+        rule.onNodeWithContentDescription("Edit").performClick()
+        waitFor("Edit recipe")
+        scrollTap("1½ lb lean ground turkey")
+        waitFor("Match it to a food"); waitFor("ground turkey breast"); shot("44-match-an-ingredient")
+        rule.onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Match it to a food"))).performScrollToNode(hasText("ground turkey breast"))
+        tap("ground turkey breast")
+        waitFor("How much goes in?"); shot("45-match-amount")
+        scrollTap("Use this food")
+        waitFor("Your match: 680 g ground turkey breast")
+        rule.onAllNodesWithText("Your match: 680 g ground turkey breast").onFirst().performScrollTo(); shot("46-matched")
+        tap("Save")
+        waitFor("How it adds up"); scrollTap("How it adds up")
+        waitFor("680 g ground turkey breast, your match"); shot("47-breakdown-with-match")
+        tap("Close")
     }
 
     /** The recipe page says what's off, shows how it adds up, and an estimate can be used and undone. */

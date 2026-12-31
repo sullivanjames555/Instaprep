@@ -255,7 +255,7 @@ fun RecipeDetailScreen(
                 RatingRow(r.rating) { vm.setRating(r, it) }
                 Spacer(Modifier.height(16.dp))
                 val finding by produceState<CalorieFinding?>(null, r) { value = vm.checkCalories(r) }
-                NutritionCard(r, finding, onUseEstimate = { vm.useEstimate(r) }, onUseListed = { vm.useListedNutrition(r) })
+                NutritionCard(r, finding, onUseEstimate = { vm.useEstimate(r) }, onUseListed = { vm.useListedNutrition(r) }, onMatch = { onEdit(r) })
                 if (r.isFood) {
                     FoodInfo.fromJson(r.foodInfo)?.let { info ->
                         if (info.portions.size > 1) {
@@ -420,7 +420,7 @@ private fun AddToPlanDialog(
 }
 
 @Composable
-private fun NutritionCard(r: RecipeEntity, finding: CalorieFinding?, onUseEstimate: () -> Unit, onUseListed: () -> Unit) {
+private fun NutritionCard(r: RecipeEntity, finding: CalorieFinding?, onUseEstimate: () -> Unit, onUseListed: () -> Unit, onMatch: () -> Unit) {
     val nothingListed = r.calories == null && r.protein == null && r.carbs == null && r.fat == null
     if (nothingListed && finding == null) {
         Text(
@@ -443,7 +443,12 @@ private fun NutritionCard(r: RecipeEntity, finding: CalorieFinding?, onUseEstima
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(if (r.isEstimated) "Per serving (estimate)" else "Per serving", style = MaterialTheme.typography.labelLarge)
+            Text(
+                when {
+                    !r.isEstimated -> "Per serving"
+                    finding?.estimate?.isAllMatched == true -> "Per serving (from your foods)"
+                    else -> "Per serving (estimate)"
+                }, style = MaterialTheme.typography.labelLarge)
             Text("One serving: ${r.servingLabel}", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(10.dp))
             if (!nothingListed) {
@@ -465,7 +470,7 @@ private fun NutritionCard(r: RecipeEntity, finding: CalorieFinding?, onUseEstima
                     )
                 }
             }
-            if (finding != null) CalorieNote(finding, r.isEstimated, onUseEstimate, onUseListed)
+            if (finding != null) CalorieNote(finding, r.isEstimated, onUseEstimate, onUseListed, onMatch = onMatch)
         }
     }
 }

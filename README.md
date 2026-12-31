@@ -18,6 +18,7 @@ Before big changes, make a backup: **More → Backup, restore and export → Cre
 - Import from recipe links (also by sharing a page from Chrome), pasted text or a photo
 - Daily calorie, protein and carb tally from the meals you check off, by servings eaten
 - Calorie check: compares each recipe with what its ingredients add up to
+- Match ingredients to exact foods by search, barcode or label for a recipe's real calories
 - Serving-size scaling, consolidated grocery list by store section, household servings
 - Light and dark mode
 - Backup and restore (.zip), "Add from a file" to merge a shared plan, CSV and JSON export
