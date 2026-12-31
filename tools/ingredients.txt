@@ -20,7 +20,7 @@
 ~ thyme, rosemary, sage, dill, tarragon, marjoram, mint, chive, cilantro, parsley, basil, oregano, bay, coriander, turmeric, nutmeg, allspice, clove spice, cardamom, saffron, mustard powder, dry mustard, ground mustard
 ~ pickle juice, liquid smoke, stevia, monk fruit, erythritol, sweetener, zero calorie sweetener, sugar substitute, swerve, coffee, espresso, espresso powder, instant coffee, tea, msg, xanthan gum, almond extract, peppermint extract, hot sauce, hot pepper sauce, redhot, redhot sauce, tabasco, sriracha
 ~ lemon zest, lime zest, orange zest, caper, horseradish
-~ foil, aluminum foil, parchment, parchment paper, paper towel, skewer, wooden skewer, bamboo skewer, toothpick, muffin liner, cupcake liner
+~ foil, aluminum foil, parchment, parchment paper, paper towel, skewer, wooden skewer, bamboo skewer, toothpick, muffin liner, cupcake liner, slow cooker, crockpot, crock pot, instant pot, pressure cooker, air fryer, sheet pan, baking sheet, baking dish, skillet, casserole dish, mason jar, meal prep container
 
 # --- Chicken and turkey (raw unless the name says cooked)
 chicken breast, chicken cutlet, chicken tender, chicken tenderloin, breast | 171077 | each=227 sm=170 lg=280 cup=140 bone=0.8
@@ -103,7 +103,7 @@ sweetened condensed milk, condensed milk | 171275 | cup=306 can=397
 coconut milk | 180/1.7/3/18 | cup=226 can=400
 light coconut milk, lite coconut milk | 60/0.5/1.5/6 | cup=226 can=400
 heavy cream, whipping cream, heavy whipping cream | 170859 | cup=238
-half and half | 171255 | cup=242
+half and half, half and half cream | 171255 | cup=242
 sour cream | 171257 | cup=230
 light sour cream, reduced fat sour cream, low fat sour cream | 173443 | cup=230
 fat free sour cream, nonfat sour cream | 173444 | cup=230

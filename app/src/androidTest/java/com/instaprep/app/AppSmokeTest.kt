@@ -1,6 +1,7 @@
 package com.instaprep.app
 
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -22,6 +23,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.data.PlanEntryEntity
 import com.instaprep.app.data.Repository
+import com.instaprep.app.domain.RecipeNutrition
+import com.instaprep.app.importer.IngredientList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -216,6 +219,19 @@ class AppSmokeTest {
         }
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Using an estimate", substring = true))
         shot("39-calorie-check-filled")
+        logReadings()
+    }
+
+    /** Writes how every recipe was read to the test log, so misread ingredients on real pages can be found and fixed. */
+    private fun logReadings() = runBlocking {
+        val table = IngredientList.load(rule.activity)
+        Repository(rule.activity).snapshot().recipes.filter { RecipeNutrition.canCheck(it) }.forEach { r ->
+            val f = RecipeNutrition.check(table, r)
+            val n = RecipeNutrition.listed(r)
+            Log.i("CalorieCheck", "# ${r.title}|${r.servings}|${n.calories ?: ""}|${n.protein ?: ""}|${n.carbs ?: ""}|${n.fat ?: ""}")
+            r.ingredients.forEach { Log.i("CalorieCheck", it) }
+            Log.i("CalorieCheck", "= ${f.verdict} ${f.estimate.calories.toInt()}")
+        }
     }
 
     @Test
