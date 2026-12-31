@@ -31,12 +31,10 @@ jobs:
         if: env.HAS_PRIVATE_KEY == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.INSTAPREP_KEYSTORE_B64 }}
-        run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/instaprep.keystore"
-          echo "INSTAPREP_STORE_FILE=$RUNNER_TEMP/instaprep.keystore" >> "$GITHUB_ENV"
-          echo "INSTAPREP_STORE_PASSWORD=${{ secrets.INSTAPREP_STORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "INSTAPREP_KEY_ALIAS=${{ secrets.INSTAPREP_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "INSTAPREP_KEY_PASSWORD=${{ secrets.INSTAPREP_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          STORE_PASSWORD: ${{ secrets.INSTAPREP_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.INSTAPREP_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.INSTAPREP_KEY_PASSWORD }}
+        run: bash tools/signing.sh
 
       - name: Restaurant menus match their source files
         run: |
