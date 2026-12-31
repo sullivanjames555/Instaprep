@@ -15,11 +15,9 @@ STORE_PASSWORD=$(clean "${STORE_PASSWORD:-}")
 KEY_ALIAS=$(clean "${KEY_ALIAS:-}")
 KEY_PASSWORD=$(clean "${KEY_PASSWORD:-}")
 export STORE_PASSWORD KEY_PASSWORD
-for v in "$STORE_PASSWORD" "$KEY_PASSWORD"; do [ -z "$v" ] || echo "::add-mask::$v"; done
+for v in "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS"; do [ -z "$v" ] || echo "::add-mask::$v"; done
 
 [ -n "$STORE_PASSWORD" ] || problem INSTAPREP_STORE_PASSWORD "This secret is missing or empty."
-[ -n "$KEY_ALIAS" ] || problem INSTAPREP_KEY_ALIAS "This secret is missing or empty. It should be: instaprep"
-[ -n "$KEY_PASSWORD" ] || problem INSTAPREP_KEY_PASSWORD "This secret is missing or empty."
 
 STORE="$RUNNER_TEMP/instaprep.keystore"
 if ! printf '%s' "$KEYSTORE_B64" | base64 -d > "$STORE" 2>/dev/null; then
@@ -36,12 +34,24 @@ if [ $? -ne 0 ]; then
   fi
   exit 1
 fi
-if ! keytool -list -keystore "$STORE" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null 2>&1; then
-  problem INSTAPREP_KEY_ALIAS "There's no key with this name in the keystore. It should be: instaprep"
-  exit 1
+# The keystore says which keys it has, so a mistyped name or key password doesn't have to stop the build.
+has_key() { keytool -list -keystore "$STORE" -storepass:env STORE_PASSWORD -alias "$1" > /dev/null 2>&1; }
+opens_key() { KEY_TRY="$1" keytool -certreq -keystore "$STORE" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" -keypass:env KEY_TRY > /dev/null 2>&1; }
+
+if [ -z "$KEY_ALIAS" ] || ! has_key "$KEY_ALIAS"; then
+  names=$(keytool -list -keystore "$STORE" -storepass:env STORE_PASSWORD 2>/dev/null | grep -i "PrivateKeyEntry" | cut -d, -f1)
+  if [ "$(grep -c . <<< "$names")" != 1 ]; then
+    problem INSTAPREP_KEY_ALIAS "There's no key with this name in the keystore. It should be: instaprep"
+    exit 1
+  fi
+  echo "::notice title=INSTAPREP_KEY_ALIAS::This secret doesn't match the keystore, so its only key was used instead. Nothing to fix."
+  KEY_ALIAS="$names"
 fi
-if ! keytool -certreq -keystore "$STORE" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" -keypass:env KEY_PASSWORD > /dev/null 2>&1 ||
-  { keytool -list -v -keystore "$STORE" -storepass:env STORE_PASSWORD 2>/dev/null | grep -qi "PKCS12" && [ "$KEY_PASSWORD" != "$STORE_PASSWORD" ]; }; then
+# In this kind of keystore (PKCS12) the key always has the same password as the store.
+if keytool -list -keystore "$STORE" -storepass:env STORE_PASSWORD 2>/dev/null | grep -qi "Keystore type: PKCS12"; then
+  KEY_PASSWORD="$STORE_PASSWORD"
+fi
+if ! opens_key "$KEY_PASSWORD"; then
   problem INSTAPREP_KEY_PASSWORD "This password doesn't open the key. It's the same as INSTAPREP_STORE_PASSWORD; paste it again."
   exit 1
 fi
