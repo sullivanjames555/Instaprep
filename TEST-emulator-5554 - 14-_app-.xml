@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.instaprep.app.AppSmokeTest" tests="16" failures="0" errors="0" skipped="0" time="103.006" timestamp="2026-12-31T23:33:48" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 14" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="planAndSearchRestaurants" classname="com.instaprep.app.AppSmokeTest" time="17.437" />
+  <testcase name="calorieCheckOnARecipe" classname="com.instaprep.app.AppSmokeTest" time="5.962" />
+  <testcase name="recipePageOpens" classname="com.instaprep.app.AppSmokeTest" time="3.54" />
+  <testcase name="searchAndSaveAFood" classname="com.instaprep.app.AppSmokeTest" time="8.782" />
+  <testcase name="settingsPagesOpen" classname="com.instaprep.app.AppSmokeTest" time="5.411" />
+  <testcase name="logAnOrangeAsEaten" classname="com.instaprep.app.AppSmokeTest" time="5.44" />
+  <testcase name="bigHouseholdFitsOnScreen" classname="com.instaprep.app.AppSmokeTest" time="2.913" />
+  <testcase name="addAnAppleToBreakfast" classname="com.instaprep.app.AppSmokeTest" time="8.593" />
+  <testcase name="everyTabOpens" classname="com.instaprep.app.AppSmokeTest" time="6.023" />
+  <testcase name="matchAnIngredient" classname="com.instaprep.app.AppSmokeTest" time="9.442" />
+  <testcase name="logARestaurantMeal" classname="com.instaprep.app.AppSmokeTest" time="5.985" />
+  <testcase name="checkingOffAMealAsksHowManyServings" classname="com.instaprep.app.AppSmokeTest" time="4.782" />
+  <testcase name="recipeFromLookedUpFoods" classname="com.instaprep.app.AppSmokeTest" time="12.057" />
+  <testcase name="calorieCheckList" classname="com.instaprep.app.AppSmokeTest" time="4.697" />
+  <testcase name="backupBringsEverythingBack" classname="com.instaprep.app.BackupRoundTripTest" time="0.48" />
+  <testcase name="upgradesFromTheFirstVersionAndKeepsRecipes" classname="com.instaprep.app.DatabaseUpgradeTest" time="0.066" />
+</testsuite>
