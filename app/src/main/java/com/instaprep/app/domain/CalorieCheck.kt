@@ -407,7 +407,7 @@ object CalorieCheck {
         val teaspoons = if (volume) amount * measure!!.base else null
         val food = known(table, text, cups = volume && teaspoons!! >= 12)
         // A 6-inch tortilla is a small one, a 10-inch one is large.
-        if (sizeKey == null) wide?.let { sizeKey = if (it <= 7) "sm" else if (it >= 10) "lg" else null }
+        if (sizeKey == null && food?.get("sm") != null) wide?.let { sizeKey = if (it <= 7) "sm" else if (it >= 10) "lg" else null }
         val little = word in barely || (teaspoons != null && teaspoons <= 3.0) ||
             (measure?.kind == MeasureKind.WEIGHT && amount * measure!!.base <= 15)
         if (food == null) {
