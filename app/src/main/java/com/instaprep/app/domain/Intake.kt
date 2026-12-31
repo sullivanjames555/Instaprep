@@ -56,14 +56,12 @@ object Intake {
         return DayIntake(cal, protein, carbs, unknown, eatenIds, remaining, plannedLeft)
     }
 
-    /** "½", "1", "1½"… for servings eaten. */
-    fun servingsLabel(s: Double): String {
-        val whole = s.toInt()
-        val half = s - whole >= 0.25
-        return when {
-            whole == 0 && half -> "½"
-            half -> "$whole½"
-            else -> "$whole"
-        }
-    }
+    /** Amounts offered when a meal is checked off. */
+    val servingChoices = listOf(0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
+
+    /** "¼", "1", "1½"… for servings eaten. */
+    fun servingsLabel(s: Double): String = Quantities.format(s)
+
+    /** "½ serving", "1 serving", "1½ servings". */
+    fun servingsText(s: Double): String = "${servingsLabel(s)} serving${if (s > 1.0) "s" else ""}"
 }

@@ -10,10 +10,10 @@ features for no gain on a phone-only app.
 | Version | Focus | Status |
 | --- | --- | --- |
 | 0.1 | Recipe library; link, text and photo import; share sheet | Done |
-| 0.2 | New design with dark mode, dashboard, meal calendar, grocery list, household, recipe photos, safe import, backup/restore, CSV/JSON export, stable signing | Done |
+| 0.2 | New design with dark mode, dashboard, meal calendar, grocery list, household, recipe photos, safe import, backup/restore, CSV/JSON export, stable signing; since then foods and barcodes, restaurant menus, reminders, eaten tally, and calorie estimates from ingredients (clearly labeled) | Done |
 | 0.3 | Automatic weekly plan generation (respects locked meals, categories, favorites, variety, household servings); pantry and freezer inventory; grocery list subtracts what you have | Next |
 | 0.4 | Batch cooking and prep mode: ordered prep tasks for the week, step checklists, timers, freezer labels | Planned |
-| 0.5 | Drag and drop in the calendar, month view, ingredient-based nutrition estimates (clearly labeled), learned grocery prices and weekly budget | Planned |
+| 0.5 | Drag and drop in the calendar, month view, learned grocery prices and weekly budget | Planned |
 | Later | Google Drive automatic backups, Google Sheets export, optional cloud sync between household phones | Later |
 
 ## Rules that keep it modular

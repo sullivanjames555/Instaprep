@@ -43,6 +43,9 @@ jobs:
           python3 tools/build_restaurants.py
           git diff --exit-code app/src/main/assets/restaurants.json
 
+      - name: Ingredient calories match their source file
+        run: python3 tools/build_ingredients.py --check
+
       - name: Unit tests
         run: gradle testDebugUnitTest --stacktrace
 

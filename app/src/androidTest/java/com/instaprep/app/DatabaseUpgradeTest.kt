@@ -40,6 +40,7 @@ class DatabaseUpgradeTest {
             assertEquals(listOf("1 lb turkey"), recipe.ingredients)
             assertNull(recipe.rating)
             assertEquals(false, recipe.isFood)
+            assertEquals(false, recipe.isEstimated)
             assertEquals(0, db.planDao().allOnce().size)
             assertEquals(0, db.eatenDao().allOnce().size)
         } finally {

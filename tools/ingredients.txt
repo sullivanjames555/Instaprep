@@ -1,0 +1,432 @@
+# Ingredients InstaPrep can work out calories for. Built into the app by tools/build_ingredients.py.
+#
+#   names, comma separated | where the numbers come from | weights in grams
+#
+# The middle part is a USDA FoodData Central id (looked up in the app's own copy of the USDA list), or
+# calories/protein/carbs/fat per 100 g, typical of package labels, for the few things USDA doesn't have.
+#
+# Weights: cup, tbsp, tsp, each (one medium), sm, lg, slice, clove, stalk, head, bunch, stick, link,
+# scoop, packet, rack, pkg (a package with no size given), can (a can or jar with no size given).
+# "keep" is the share of a can's printed weight you actually use (drained beans: 0.6).
+# "yield" is the share left of a raw weight once the bones (wings) or the melted fat (bacon) are gone.
+# "bone" is the share left once the bones are out, for a line that says bone-in.
+#
+# A name matches when all its words are in the ingredient line; the name with the most words wins.
+# Lines starting with ~ are things with next to no calories in the amounts recipes use.
+
+~ water, ice, ice cube, salt, sea salt, kosher salt, table salt, pepper, black pepper, white pepper, seasoned salt, garlic salt, celery salt, onion salt
+~ cooking spray, nonstick spray, oil spray, olive oil spray, avocado oil spray, baking soda, baking powder, cream of tartar, food coloring, bay leaf, bay leaves
+~ cayenne, cayenne pepper, red pepper flake, crushed red pepper, chili flake, lemon pepper, italian seasoning, herbs, dried herbs, seasoning, everything bagel seasoning, old bay, cajun seasoning, poultry seasoning, steak seasoning
+~ thyme, rosemary, sage, dill, tarragon, marjoram, mint, chive, cilantro, parsley, basil, oregano, bay, coriander, turmeric, nutmeg, allspice, clove spice, cardamom, saffron, mustard powder, dry mustard, ground mustard
+~ pickle juice, liquid smoke, stevia, monk fruit, erythritol, sweetener, zero calorie sweetener, sugar substitute, swerve, coffee, espresso, espresso powder, instant coffee, tea, msg, xanthan gum, almond extract, peppermint extract, hot sauce, hot pepper sauce, redhot, redhot sauce, tabasco, sriracha
+~ lemon zest, lime zest, orange zest, caper, horseradish
+~ foil, aluminum foil, parchment, parchment paper, paper towel, skewer, wooden skewer, bamboo skewer, toothpick, muffin liner, cupcake liner
+
+# --- Chicken and turkey (raw unless the name says cooked)
+chicken breast, chicken cutlet, chicken tender, chicken tenderloin, breast | 171077 | each=227 sm=170 lg=280 cup=140 bone=0.8
+chicken | 171077 | cup=140 each=227 bone=0.65
+chicken thigh | 173627 | each=110 sm=85 lg=140 bone=0.75
+chicken drumstick, chicken leg | 173614 | each=75 yield=0.65
+chicken wing, party wing, chicken wingette | 172390 | each=50 yield=0.55
+whole chicken | 171447 | each=1200 yield=0.65
+skin on chicken thigh | 172385 | each=140 bone=0.8
+skin on chicken breast | 171474 | each=200 bone=0.8
+ground chicken | 171116 | cup=225
+cooked chicken, cooked chicken breast, shredded chicken, shredded chicken breast, leftover chicken, grilled chicken, grilled chicken strip | 171477 | cup=140 each=172
+cooked chicken thigh | 172388 | cup=140 each=90
+cooked turkey, cooked turkey breast, shredded turkey, leftover turkey, roasted turkey | 171496 | cup=140
+rotisserie chicken, shredded rotisserie chicken | 171054 | cup=140 each=680
+canned chicken, can chicken | 171477 | cup=140 can=354 keep=0.65
+ground turkey | 172850 | cup=225
+93 ground turkey, 94 ground turkey | 172850 | cup=225
+85 ground turkey | 174493 | cup=225
+99 ground turkey, 98 ground turkey, ground turkey breast, extra lean ground turkey | 172847 | cup=225
+turkey breast, turkey tenderloin | 171098 | bone=0.8
+deli turkey, sliced turkey, turkey deli meat, turkey lunch meat | 174572 | slice=28 each=28 cup=140
+turkey bacon | 174592 | slice=16 each=16
+turkey sausage, chicken sausage, ground turkey sausage, chicken breakfast sausage | 174617 | link=57 each=57
+italian turkey sausage, italian chicken sausage, smoked turkey sausage | 174604 | link=85 each=85
+
+# --- Beef and pork (raw)
+ground beef, ground chuck, hamburger meat | 174036 | cup=225
+85 ground beef | 171796 | cup=225
+lean ground beef, 90 ground beef, ground sirloin | 174030 | cup=225
+93 ground beef, 95 ground beef, 96 ground beef, extra lean ground beef | 173110 | cup=225
+beef stew meat, stew meat, beef chuck, chuck roast, beef roast, pot roast | 171206 | bone=0.8
+sirloin, sirloin steak, top sirloin, steak, beef steak, strip steak | 174763 | each=227
+flank steak, skirt steak, flat iron steak | 169433 | each=454
+brisket | 168607 |
+pork tenderloin | 168249 | each=454
+pork loin, pork chop, pork loin chop | 167839 | each=170 bone=0.75
+pork shoulder, pork butt, pork roast | 167843 | bone=0.8
+ground pork | 167902 | cup=225
+italian sausage, sausage, pork sausage, breakfast sausage | 171631 | link=101 each=101
+smoked sausage, kielbasa, andouille sausage | 174605 | link=84 each=84
+chorizo | 173859 | link=60 each=60
+bacon, center cut bacon | 168322 | slice=8 each=8 yield=0.35
+thick cut bacon | 168322 | slice=12 each=12 yield=0.35
+bacon bit, cooked bacon, crumbled bacon | 168322 | cup=80 slice=8 each=8
+canadian bacon | 167869 | slice=28 each=28
+ham, deli ham, black forest ham | 173863 | slice=28 each=28 cup=135
+cooked ham, diced ham, ham steak | 173864 | cup=135 slice=28
+pepperoni | 174575 | slice=2 each=2 cup=120
+turkey pepperoni | 174593 | slice=1.8 each=1.8 cup=110
+hot dog, beef hot dog, frankfurter | 173862 | each=49
+turkey hot dog, chicken hot dog | 200/12/5/15 | each=49
+rib, baby back rib, back rib, pork rib, spare rib, sparerib, rack rib | 167853 | rack=900 each=900 yield=0.65
+ground lamb | 174370 | cup=225
+
+# --- Fish and shellfish
+crab, crab meat, crabmeat, lump crab | 174204 | cup=135
+scallop, sea scallop | 174220 | each=20 cup=150
+shrimp, prawn | 175179 | each=10 lg=14 sm=5 cup=145
+tuna, canned tuna, can tuna, albacore tuna | 171986 | can=142 keep=0.75 cup=154 pouch=74 packet=74
+salmon, salmon fillet | 175136 | each=170
+cod, white fish, haddock, halibut, mahi mahi | 171955 | each=170
+tilapia | 175176 | each=116
+
+# --- Eggs and dairy
+egg, whole egg | 171287 | each=50 lg=50 sm=38 cup=243
+egg white, liquid egg white | 172183 | each=33 lg=33 cup=243
+egg yolk | 172184 | each=17 lg=17
+egg substitute | 172183 | cup=243
+milk, 2 milk, reduced fat milk | 171267 | cup=244
+whole milk | 171265 | cup=244
+1 milk, low fat milk, lowfat milk | 170872 | cup=244
+skim milk, nonfat milk, fat free milk | 171269 | cup=245
+buttermilk | 170874 | cup=245
+almond milk, unsweetened almond milk, cashew milk | 174832 | cup=240
+oat milk | 50/1.2/6.7/2.1 | cup=240
+soy milk | 40/3/3/1.8 | cup=243
+evaporated milk | 172194 | cup=252 can=340
+sweetened condensed milk, condensed milk | 171275 | cup=306 can=397
+coconut milk | 180/1.7/3/18 | cup=226 can=400
+light coconut milk, lite coconut milk | 60/0.5/1.5/6 | cup=226 can=400
+heavy cream, whipping cream, heavy whipping cream | 170859 | cup=238
+half and half | 171255 | cup=242
+sour cream | 171257 | cup=230
+light sour cream, reduced fat sour cream, low fat sour cream | 173443 | cup=230
+fat free sour cream, nonfat sour cream | 173444 | cup=230
+greek yogurt, nonfat greek yogurt, fat free greek yogurt, plain greek yogurt | 170894 | cup=240 each=170
+2 greek yogurt, low fat greek yogurt, lowfat greek yogurt | 170903 | cup=240 each=170
+whole milk greek yogurt, full fat greek yogurt, 5 greek yogurt | 171304 | cup=240 each=170
+vanilla greek yogurt | 170902 | cup=240 each=150
+yogurt, plain yogurt | 170886 | cup=245 each=170
+cottage cheese, low fat cottage cheese, 2 cottage cheese, lowfat cottage cheese | 172182 | cup=226
+1 cottage cheese, fat free cottage cheese | 173417 | cup=226
+4 cottage cheese, full fat cottage cheese, whole milk cottage cheese | 172179 | cup=226
+butter, unsalted butter, salted butter | 173410 | cup=227 stick=113 each=113
+ghee | 171314 | cup=205
+cream cheese | 173418 | cup=232 pkg=226 each=226
+light cream cheese, low fat cream cheese, reduced fat cream cheese, neufchatel | 169079 | cup=240 pkg=226
+fat free cream cheese, nonfat cream cheese | 172207 | cup=240 pkg=226
+cheddar, cheddar cheese, cheese, shredded cheese, sharp cheddar, colby jack, monterey jack, cheddar jack | 170899 | cup=113 slice=21 each=21
+reduced fat cheddar, light cheddar, reduced fat cheese, low fat cheese, light cheese | 282/27.3/2/18.3 | cup=113 slice=21
+mexican cheese, mexican blend, mexican blend cheese, taco cheese | 171288 | cup=113
+reduced fat mexican, reduced fat mexican cheese, light mexican cheese | 282/24.7/3.4/19.4 | cup=113
+pepper jack, monterey jack cheese, pepper jack cheese | 170844 | cup=113 slice=28 each=28
+mozzarella, mozzarella cheese, part skim mozzarella | 171244 | cup=113 slice=28 each=28 ball=28
+fresh mozzarella, whole milk mozzarella | 170845 | cup=112 slice=28 each=28
+parmesan, parmesan cheese, parmigiano, pecorino, romano cheese, asiago | 171247 | cup=100 tbsp=5
+feta, feta cheese, cotija | 173420 | cup=150
+goat cheese | 173435 | cup=150
+blue cheese, gorgonzola | 172175 | cup=135
+swiss cheese, gruyere, swiss | 171251 | cup=108 slice=28 each=28
+provolone | 170850 | cup=113 slice=28 each=28
+american cheese | 168121 | slice=19 each=19 cup=113
+ricotta, ricotta cheese, part skim ricotta | 171248 | cup=246
+whole milk ricotta | 170851 | cup=246
+string cheese, cheese stick | 171244 | each=28 stick=28
+laughing cow, light cheese wedge | 170/12/6/10 | each=21
+
+# --- Protein powders
+protein powder, vanilla protein powder, chocolate protein powder, whey protein, whey | 173180 | scoop=32 cup=96 each=32
+collagen, collagen peptide | 360/90/0/0 | scoop=10 cup=80
+
+# --- Grains, bread and pasta
+flour, all purpose flour, white flour, plain flour | 168894 | cup=125
+whole wheat flour, white whole wheat flour | 168893 | cup=120
+self rising flour | 168895 | cup=125
+bread flour | 168896 | cup=137
+almond flour, almond meal | 170567 | cup=96
+coconut flour | 400/20/60/13 | cup=112
+oat flour | 173904 | cup=92
+cornmeal | 169697 | cup=122
+cornstarch, corn starch | 169698 | cup=128
+sugar, granulated sugar, white sugar, cane sugar | 169655 | cup=200
+brown sugar | 168833 | cup=220 tsp=4.6
+powdered sugar, confectioner sugar | 169656 | cup=120
+honey | 169640 | cup=339
+maple syrup | 169661 | cup=315
+agave, agave nectar, agave syrup | 170277 | cup=330
+molasses | 168820 | cup=337
+corn syrup | 168837 | cup=341
+jam, jelly, preserve, fruit spread | 169641 | cup=320
+oat, rolled oat, old fashioned oat, quick oat, oatmeal | 173904 | cup=81
+granola | 171646 | cup=122
+rice, white rice, long grain rice, jasmine rice, basmati rice | 168877 | cup=185
+cooked rice, cooked white rice, cooked jasmine rice, cooked basmati rice, steamed rice | 168878 | cup=158
+brown rice | 169703 | cup=185
+cooked brown rice | 169704 | cup=195
+microwave brown rice, ready brown rice, precooked brown rice, microwave rice, microwaveable rice, ready rice, precooked rice | 168878 | cup=158 pkg=250 pouch=250 bag=250
+rice cake | 168855 | each=9
+grits | 171654 | cup=156
+oat bran | 168872 | cup=94
+wheat germ | 173896 | cup=113
+mashed potato | 169768 | cup=229
+instant rice, minute rice | 169709 | cup=95
+cauliflower rice, riced cauliflower | 169986 | cup=107
+quinoa | 168874 | cup=170
+cooked quinoa | 168917 | cup=185
+couscous | 169699 | cup=173
+bulgur | 170688 | cup=140
+barley | 170284 | cup=200
+pasta, spaghetti, penne, ziti, rigatoni, macaroni, elbow, rotini, fusilli, pasta shell, shell pasta, linguine, fettuccine, angel hair, bow tie, farfalle, noodle, cavatappi, orecchiette | 169736 | cup=100
+orzo, orzo pasta, ditalini | 169736 | cup=170
+whole wheat pasta, whole wheat spaghetti, whole grain pasta | 172025 | cup=100
+cooked pasta, cooked spaghetti, cooked noodle | 169751 | cup=124
+protein pasta, chickpea pasta, high protein pasta | 339/19/60/6 | cup=100
+egg noodle | 169731 | cup=38
+lasagna noodle, lasagna sheet, lasagna | 169736 | each=25
+rice noodle | 169742 | cup=100
+ramen, ramen noodle | 171177 | packet=81 each=81 pkg=81
+gnocchi | 133/4/27/1 | cup=160
+tortellini, cheese tortellini, ravioli | 307/13.5/47/7.2 | cup=105
+bread, sandwich bread, white bread | 174924 | slice=29 each=29 cup=45
+whole wheat bread, whole grain bread, wheat bread | 172688 | slice=32 each=32 cup=45
+low calorie bread, keto bread | 174922 | slice=23 each=23
+sourdough, french bread, baguette, italian bread, ciabatta, crusty bread | 172675 | slice=40 each=250
+bun, hamburger bun, burger bun, hot dog bun, brioche bun, roll, sandwich roll | 172796 | each=50
+whole wheat bun, wheat bun | 174090 | each=56
+slider bun, slider roll, hawaiian roll, dinner roll | 172796 | each=30
+breadcrumb, bread crumb | 174928 | cup=108
+panko, panko breadcrumb, panko bread crumb | 174928 | cup=55
+seasoned breadcrumb, italian breadcrumb, seasoned bread crumb, italian bread crumb | 172806 | cup=120
+flour tortilla, tortilla, burrito tortilla | 175037 | each=48 sm=30 lg=70
+low carb tortilla, low carb flour tortilla, carb balance tortilla, high fiber tortilla, mission carb balance | 155/11/42/6 | each=45 sm=28 lg=70
+whole wheat tortilla, wheat tortilla, wrap | 174081 | each=45 sm=30 lg=70
+corn tortilla | 175036 | each=24
+taco shell, tostada, tostada shell | 172800 | each=13 lg=21
+tortilla chip, corn chip | 167558 | cup=26
+naan, flatbread | 171845 | each=90 sm=50
+pita, pita bread | 174915 | each=60 sm=28
+english muffin | 172761 | each=57
+bagel | 174899 | each=99 sm=69
+croissant | 174987 | each=57
+pizza dough, pizza crust | 242/7.4/47/2.7 | each=454 pkg=454 can=390
+crescent roll, crescent dough | 330/6/36/18 | each=28 can=226
+biscuit, canned biscuit, biscuit dough | 174904 | each=58 can=460
+puff pastry | 172790 | sheet=245 each=245
+egg roll wrapper | 291/9.8/57.9/1.5 | each=32
+wonton wrapper, gyoza wrapper, dumpling wrapper | 291/9.8/57.9/1.5 | each=8
+cracker, saltine | 172746 | each=3 cup=70
+ritz cracker, butter cracker | 174982 | each=3.2 cup=62
+graham cracker | 174083 | each=14 cup=84
+biscuit mix, bisquick, baking mix | 174902 | cup=120
+corn flake, rice krispies | 174648 | cup=28
+
+# --- Oils, dressings and sauces
+olive oil, extra virgin olive oil, oil, vegetable oil, canola oil, avocado oil, grapeseed oil, peanut oil, neutral oil | 171413 | cup=216
+sesame oil, toasted sesame oil | 171016 | cup=218
+coconut oil | 171412 | cup=218
+mayonnaise, mayo | 171009 | cup=220
+light mayonnaise, light mayo, reduced fat mayo, low fat mayo | 173594 | cup=240
+ranch, ranch dressing | 173592 | cup=240
+light ranch, light ranch dressing | 173593 | cup=240
+ranch seasoning, ranch mix, ranch dressing mix, dry ranch, onion soup mix, au jus gravy mix, gravy mix, brown gravy mix | 300/6/65/2 | packet=28 cup=130 each=28 pkg=28
+caesar dressing | 169055 | cup=235
+italian dressing, vinaigrette | 171019 | cup=235
+soy sauce, tamari, coconut amino, low sodium soy sauce | 174277 | cup=255
+teriyaki, teriyaki sauce | 171167 | cup=288
+hoisin, hoisin sauce | 172886 | cup=256
+fish sauce | 174531 | cup=288
+oyster sauce | 174529 | cup=288
+sweet chili sauce | 200/0/50/0 | cup=280
+gochujang, chili paste, sambal, chili garlic sauce, curry paste | 200/5/40/2 | cup=270
+worcestershire, worcestershire sauce | 171610 | cup=275
+bbq sauce, barbecue sauce | 174523 | cup=279
+sugar free bbq sauce | 50/0/12/0 | cup=270
+buffalo sauce, wing sauce, frank red hot | 174527 | cup=226
+ketchup | 168556 | cup=240
+mustard, yellow mustard, dijon mustard, dijon, whole grain mustard, spicy brown mustard | 172234 | cup=249
+honey mustard | 300/1/30/20 | cup=250
+vinegar, cider vinegar, white vinegar, rice vinegar, wine vinegar, rice wine vinegar | 173469 | cup=239
+balsamic, balsamic vinegar | 172241 | cup=255
+balsamic glaze | 280/0/68/0 | cup=320
+miso, miso paste | 172442 | cup=275
+lard, shortening | 171401 | cup=205
+pesto | 171579 | cup=250 can=190
+alfredo sauce, alfredo | 171/2.6/4.5/16 | cup=250 can=425
+relish, pickle relish, hot dog relish, dill relish | 168560 | cup=244
+tahini | 170189 | cup=240
+hummus | 174289 | cup=246
+guacamole | 171705 | cup=230
+
+# --- Tomatoes, salsa and broth
+marinara, marinara sauce, pasta sauce, spaghetti sauce, tomato pasta sauce, pizza sauce | 171192 | cup=257 can=680
+tomato sauce | 170054 | cup=245 can=227
+tomato paste | 170459 | cup=262 can=170
+crushed tomato, tomato puree, passata, strained tomato | 170501 | cup=242 can=794
+diced tomato, canned tomato, petite diced tomato, fire roasted tomato, stewed tomato, whole peeled tomato, san marzano tomato, can tomato | 170051 | cup=240 can=411
+rotel, tomato and green chile | 170053 | cup=241 can=283
+sun dried tomato | 169384 | cup=54
+salsa, pico de gallo, picante sauce | 174524 | cup=259 can=454
+salsa verde, green salsa, tomatillo salsa | 171824 | cup=250 can=454
+enchilada sauce | 174074 | cup=224 can=283
+broth, chicken broth, beef broth, vegetable broth, stock, chicken stock, beef stock, vegetable stock, bone broth | 174536 | cup=240 can=411
+bouillon, bouillon cube, better than bouillon, chicken bouillon, beef bouillon | 171562 | each=4 tsp=2 cup=100
+cream of chicken, cream of chicken soup | 171146 | can=305 cup=252
+cream of mushroom, cream of mushroom soup | 171155 | can=305 cup=252
+green chile, green chili, diced green chile, canned green chile | 168577 | can=113 cup=139
+chipotle, chipotle pepper, chipotle in adobo, adobo sauce | 60/2/10/1.5 | each=15 can=198 cup=240
+
+# --- Beans (drained)
+black bean | 173735 | can=425 keep=0.6 cup=172
+white bean, cannellini bean, cannellini, great northern bean, navy bean, butter bean | 175203 | can=425 keep=0.6 cup=179
+kidney bean, red bean | 174285 | can=425 keep=0.6 cup=177
+pinto bean, chili bean | 174286 | can=425 keep=0.62 cup=171
+chickpea, garbanzo, garbanzo bean | 173800 | can=425 keep=0.6 cup=160
+refried bean | 172465 | can=454 cup=240
+baked bean | 175182 | can=425 cup=254
+bean, mixed bean | 173735 | can=425 keep=0.6 cup=175
+lentil | 172420 | cup=192
+cooked lentil | 172421 | cup=198 can=425 keep=0.6
+edamame | 168411 | cup=155
+tempeh | 174272 | cup=166 pkg=227
+tofu, firm tofu, extra firm tofu | 175236 | pkg=397 each=397 cup=250
+
+# --- Vegetables
+onion, yellow onion, white onion, red onion, sweet onion | 170000 | cup=160 tbsp=10 each=110 sm=70 lg=150 slice=14
+green onion, scallion, spring onion | 170005 | cup=100 tbsp=6 each=15 bunch=100 stalk=15
+shallot | 170499 | tbsp=10 each=25 cup=160 lg=45
+leek | 169246 | each=89 cup=89
+garlic, garlic clove | 169230 | clove=3 each=3 lg=5 tbsp=8.5 tsp=2.8 head=40 cup=136
+ginger, ginger root, fresh ginger | 169231 | tsp=2 tbsp=6 each=15 inch=8
+bell pepper, green bell pepper, green pepper, sweet pepper | 170427 | cup=149 each=119 sm=74 lg=164
+red bell pepper, yellow bell pepper, orange bell pepper, red pepper, roasted red pepper | 170108 | cup=149 each=119 sm=74 lg=164 can=340
+mini pepper, mini sweet pepper | 170108 | each=25 cup=149
+jalapeno, serrano, jalapeno pepper, serrano pepper | 168576 | each=14 cup=90
+poblano, poblano pepper, anaheim pepper | 170427 | each=65 cup=130
+tomato, roma tomato, plum tomato | 170457 | each=123 sm=91 lg=182 cup=180 slice=20
+cherry tomato, grape tomato | 170457 | cup=149 each=17
+carrot | 170393 | cup=128 each=61 sm=50 lg=72
+baby carrot | 168568 | cup=128 each=10
+celery, celery stalk, celery rib | 169988 | cup=101 stalk=40 each=40
+broccoli, broccoli floret | 170379 | cup=91 head=350 each=350 bunch=608
+broccoli slaw, coleslaw mix, slaw mix | 169975 | cup=70 bag=340 pkg=340
+spinach, baby spinach | 168462 | cup=30 bunch=340 pkg=284 bag=284
+frozen spinach | 169287 | cup=156 pkg=284 bag=284
+kale | 168421 | cup=21 bunch=130
+lettuce, romaine, romaine lettuce, mixed green, salad green, spring mix, arugula, iceberg lettuce, butter lettuce | 169247 | cup=47 head=400 each=400 bag=280 leaf=15
+cabbage, green cabbage, red cabbage, napa cabbage | 169975 | cup=70 head=900 each=900 sm=700
+zucchini, summer squash, yellow squash | 169291 | cup=124 each=196 sm=118 lg=323
+butternut squash | 169295 | cup=140 each=900
+spaghetti squash | 169298 | cup=101 each=900
+cucumber, english cucumber | 168409 | cup=104 each=250 lg=301
+mushroom, white mushroom, cremini mushroom, baby bella mushroom, button mushroom, portobello | 169251 | cup=70 each=18 lg=23
+potato, russet potato, yukon gold potato, red potato, gold potato, baby potato, white potato | 170026 | cup=150 each=213 sm=130 lg=300
+sweet potato | 168482 | cup=133 each=130 lg=180
+hash brown, frozen hash brown, tater tot, french fry | 170047 | cup=100 bag=850 each=65
+corn on the cob, ear corn | 169998 | each=100 ear=100
+corn, corn kernel, frozen corn, canned corn, sweet corn, whole kernel corn | 168399 | cup=165 can=432 keep=0.66 each=90 ear=90
+pea, green pea, frozen pea | 170016 | cup=134
+pea and carrot | 170425 | cup=140 bag=340
+mixed vegetable, frozen vegetable, stir fry vegetable, vegetable | 170471 | cup=140 bag=340 pkg=340
+green bean | 169961 | cup=100 can=411 keep=0.55
+asparagus | 168389 | cup=134 each=16 bunch=400
+cauliflower, cauliflower floret | 169986 | cup=107 head=588 each=588
+brussels sprout | 170383 | cup=88 each=19
+eggplant | 169228 | cup=82 each=458
+beet | 169145 | cup=136 each=82
+radish | 169276 | cup=116 each=4.5
+snap pea, snow pea, sugar snap pea | 170010 | cup=63
+bean sprout | 169957 | cup=104
+artichoke heart, artichoke | 168386 | cup=168 can=397 keep=0.6
+water chestnut | 170067 | cup=140 can=227 keep=0.62
+avocado | 171705 | cup=150 each=150 sm=110 lg=200
+olive, black olive, kalamata olive, green olive | 169094 | cup=135 each=4 can=170 tbsp=8.4
+pickle, dill pickle, pickle chip, pickle slice | 168558 | cup=155 each=65 slice=7
+tomatillo | 168566 | each=34 cup=132
+turnip | 170465 | each=122 cup=130
+parsnip | 170417 | each=130 cup=133
+okra | 169260 | cup=100
+swiss chard, chard, collard green, collard, bok choy | 169991 | cup=36 bunch=250 head=300 each=150
+fennel, fennel bulb | 169385 | each=234 cup=87
+jicama | 170073 | each=600 cup=125
+sauerkraut, kimchi | 169279 | cup=142
+banana pepper, pepperoncini | 169395 | cup=124 each=10
+
+# --- Fruit
+lemon juice | 167747 | cup=244 each=48
+lime juice | 168156 | cup=242 each=30
+lemon | 167747 | each=48
+lime | 168156 | each=30
+orange juice | 169098 | cup=248
+orange, clementine, mandarin orange | 169918 | each=141 cup=185 can=311 keep=0.6
+banana | 173944 | each=118 sm=101 lg=136 cup=150
+apple | 171688 | each=182 sm=149 lg=223 cup=109
+applesauce, unsweetened applesauce | 167772 | cup=244 each=113
+berry, mixed berry, frozen berry | 167755 | cup=140
+blueberry | 171711 | cup=148
+strawberry | 167762 | cup=152 each=12
+raspberry, blackberry | 167755 | cup=123
+grape | 174683 | cup=151 each=5
+cherry | 171719 | cup=138 each=8
+pineapple, pineapple chunk, crushed pineapple, pineapple tidbit | 169126 | cup=200 can=567 slice=47
+mango | 169910 | cup=165 each=207
+pear | 169118 | each=178 cup=140
+kiwi | 168153 | each=69 cup=180
+plum | 169949 | each=66 cup=165
+watermelon, cantaloupe | 167765 | cup=154
+pomegranate seed, pomegranate aril | 169134 | cup=174
+dried apricot | 173941 | cup=130 each=7
+peach | 169928 | cup=154 each=150
+pumpkin, pumpkin puree, canned pumpkin | 168450 | cup=245 can=425
+raisin | 168165 | cup=145
+dried cranberry, craisin | 171723 | cup=120
+date, medjool date | 168191 | each=24 cup=147
+
+# --- Nuts, seeds and sweets
+peanut butter, natural peanut butter, almond butter, nut butter, cashew butter | 172470 | cup=258
+powdered peanut butter, pb2, peanut butter powder, pb fit | 400/46/33/12 | cup=96
+peanut | 172430 | cup=146
+almond, sliced almond, slivered almond | 170567 | cup=108
+walnut | 170187 | cup=117
+pecan | 170182 | cup=109
+cashew | 170162 | cup=137
+pine nut | 170591 | cup=135
+pistachio | 170184 | cup=123
+sunflower seed | 170562 | cup=140
+pumpkin seed, pepita | 170556 | cup=129
+chia, chia seed | 170554 | cup=170 tbsp=12
+flaxseed, flax, ground flaxseed, flax meal, flaxseed meal | 169414 | cup=112 tbsp=7
+hemp, hemp heart, hemp seed | 170148 | cup=160 tbsp=10
+sesame seed | 170150 | cup=144
+coconut, shredded coconut, coconut flake | 168586 | cup=93
+unsweetened coconut, unsweetened shredded coconut | 170170 | cup=80
+chocolate chip, semisweet chocolate, dark chocolate chip, semi sweet chocolate chip, mini chocolate chip, milk chocolate chip, white chocolate chip, chocolate chunk | 167976 | cup=173
+sugar free chocolate chip | 420/7/57/36 | cup=170
+milk chocolate | 167587 | cup=168
+dark chocolate, chocolate | 170272 | cup=170
+cocoa powder, cocoa, cacao powder, unsweetened cocoa powder | 169593 | cup=86
+marshmallow | 167995 | cup=50 each=7
+whipped topping, cool whip, whipped cream | 170860 | cup=60 can=227 pkg=227
+instant pudding, instant pudding mix, pudding mix, vanilla pudding mix, chocolate pudding mix | 168784 | pkg=96 box=96 packet=96
+sugar free pudding mix, sugar free instant pudding, sugar free pudding | 330/1/80/1 | pkg=28 box=28 packet=28
+gelatin, unflavored gelatin | 169599 | packet=7 tbsp=9
+frosting | 419/0/68/17 | cup=300 can=454
+vanilla, vanilla extract | 173471 | tsp=4.2 cup=208
+yeast, instant yeast, active dry yeast | 175043 | packet=7 tsp=4 cup=150
+wine, white wine, red wine, cooking wine, sherry, mirin | 174837 | cup=235
+beer | 168746 | cup=240 can=355 each=355
+
+# --- Spices that add up when there's a lot of them
+chili powder | 171319 | tbsp=8 tsp=2.7
+cumin | 170923 | tbsp=6 tsp=2.1
+paprika, smoked paprika | 171329 | tbsp=6.8 tsp=2.3
+garlic powder | 171325 | tbsp=9.7 tsp=3.1
+onion powder | 171327 | tbsp=6.9 tsp=2.4
+cinnamon, pumpkin pie spice, apple pie spice, cinnamon stick | 171320 | tbsp=7.8 tsp=2.6 each=3 stick=3
+curry powder, garam masala | 170924 | tbsp=6.3 tsp=2
+ground ginger | 170926 | tbsp=5.2 tsp=1.8
+taco seasoning, fajita seasoning, chili seasoning, taco seasoning mix, chili seasoning mix | 172243 | packet=28 tbsp=8 pkg=28 each=28

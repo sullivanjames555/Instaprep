@@ -209,7 +209,10 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
                     onRemove = { vm.removeEntry(it) },
                     eatenServings = { id -> eaten.firstOrNull { it.planEntryId == id && it.memberId == who.id }?.servings },
                     who = who.name,
-                    onToggleEaten = { vm.toggleEaten(it) },
+                    onToggleEaten = { e ->
+                        val done = eaten.any { it.planEntryId == e.id && it.memberId == who.id }
+                        if (done || byId[e.recipeId] == null) vm.toggleEaten(e) else servingsFor = e
+                    },
                     onServingsEaten = { servingsFor = it },
                     onSwap = { swapFor = it },
                 )
@@ -233,7 +236,8 @@ fun PlanScreen(vm: AppViewModel, onOpenRecipe: (Long) -> Unit) {
     }
     servingsFor?.let { entry ->
         ServingsEatenDialog(
-            who = who.name,
+            who = who,
+            recipe = byId[entry.recipeId],
             current = eaten.firstOrNull { it.planEntryId == entry.id && it.memberId == who.id }?.servings ?: who.portion,
             onPick = { vm.setEatenServings(entry, it); servingsFor = null },
             onDismiss = { servingsFor = null },
@@ -318,7 +322,7 @@ private fun SlotCard(
                             }
                             if (ate != null) {
                                 Text(
-                                    "Ate ${Intake.servingsLabel(ate)} serving${if (ate > 1.0) "s" else ""} · change",
+                                    "Ate ${Intake.servingsText(ate)} · change",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.clickable { onServingsEaten(entry) },

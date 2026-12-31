@@ -96,6 +96,9 @@ object IngredientParser {
         listOf("packet", "packets").forEach { put(it, Measure.PACKET) }
     }
 
+    /** The unit [word] stands for ("tablespoons", "lbs."), if any. */
+    fun measure(word: String): Measure? = unitAliases[word.lowercase().trimEnd('.', ',')]
+
     private const val NUMBER = "(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:\\.\\d+)?)"
     private val quantityRegex = Regex("^($NUMBER)(?:\\s*(?:-|–|to)\\s*($NUMBER))?\\s*")
     private val labelRegex = Regex("^([A-Za-z][A-Za-z ]{1,15}):\\s+")

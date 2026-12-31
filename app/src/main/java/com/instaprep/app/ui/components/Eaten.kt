@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -30,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.Tracked
+import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.HouseholdMemberEntity
 import com.instaprep.app.domain.DayIntake
 import com.instaprep.app.domain.Intake
@@ -46,25 +51,54 @@ fun EatenCheck(eaten: Boolean, who: String, onToggle: () -> Unit, tint: Color = 
     }
 }
 
-/** Picks how much someone ate, in half servings. */
+/**
+ * Asks how many servings someone ate, when a meal is checked off or changed. One tap on an amount answers it;
+ * [current] (what's logged, or their usual portion) is highlighted.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ServingsEatenDialog(who: String, current: Double, onPick: (Double) -> Unit, onDismiss: () -> Unit) {
+fun ServingsEatenDialog(
+    who: Tracked,
+    recipe: RecipeEntity?,
+    current: Double,
+    onPick: (Double) -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("How much did $who eat?") },
+        title = { Text("How many servings did ${if (who.id == 0L) "you" else who.name} eat?") },
         text = {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0.5, 1.0, 1.5, 2.0, 2.5, 3.0).forEach { s ->
-                    FilterChip(
-                        selected = current == s,
-                        onClick = { onPick(s) },
-                        label = { Text("${Intake.servingsLabel(s)} serving${if (s > 1.0) "s" else ""}") },
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (recipe != null) {
+                    Text(recipe.title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "One serving: ${recipe.servingLabel}" + (recipe.calories?.let { " · ${it.whole()} cal" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
                     )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    (Intake.servingChoices + current).distinct().sorted().forEach { s ->
+                        FilterChip(
+                            selected = current == s,
+                            onClick = { onPick(s) },
+                            label = {
+                                Text(
+                                    Intake.servingsLabel(s) + (recipe?.calories?.let { " · ${(it * s).whole()} cal" } ?: ""),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            },
+                            modifier = Modifier.semantics { contentDescription = "Ate ${Intake.servingsText(s)}" },
+                        )
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

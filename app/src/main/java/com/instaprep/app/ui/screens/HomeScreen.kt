@@ -167,7 +167,8 @@ fun HomeScreen(
                                 ) {
                                     EatenCheck(
                                         eaten = check != null, who = who.name,
-                                        onToggle = { vm.toggleEaten(entry) },
+                                        // Checking off asks how much; tapping again takes the check off.
+                                        onToggle = { if (check == null && recipe != null) servingsFor = entry else vm.toggleEaten(entry) },
                                         tint = MaterialTheme.colorScheme.onTertiary,
                                     )
                                     RecipeImage(
@@ -191,7 +192,7 @@ fun HomeScreen(
                                         if (check != null) {
                                             val cal = recipe?.calories?.let { " · ${(it * check.servings).whole()} cal" } ?: ""
                                             Text(
-                                                "Ate ${Intake.servingsLabel(check.servings)} serving${if (check.servings > 1.0) "s" else ""}$cal · change",
+                                                "Ate ${Intake.servingsText(check.servings)}$cal · change",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 modifier = Modifier.clickable { servingsFor = entry },
                                             )
@@ -330,7 +331,8 @@ fun HomeScreen(
     servingsFor?.let { entry ->
         val current = eaten.firstOrNull { it.planEntryId == entry.id && it.memberId == who.id }?.servings ?: who.portion
         ServingsEatenDialog(
-            who = who.name,
+            who = who,
+            recipe = byId[entry.recipeId],
             current = current,
             onPick = { vm.setEatenServings(entry, it); servingsFor = null },
             onDismiss = { servingsFor = null },

@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,7 +50,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.instaprep.app.AppViewModel
+import com.instaprep.app.domain.CalorieFinding
 import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.ListedNutrition
+import com.instaprep.app.domain.Nutrients
+import com.instaprep.app.domain.RecipeNutrition
+import com.instaprep.app.ui.components.CalorieNote
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.data.Categories
 import com.instaprep.app.data.RecipeEntity
@@ -57,6 +63,7 @@ import com.instaprep.app.ui.components.PhotoButtons
 import com.instaprep.app.ui.components.RecipeImage
 import com.instaprep.app.ui.components.rememberPhotoPicker
 import com.instaprep.app.ui.components.toLines
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -81,6 +88,24 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
     var steps by remember(start) { mutableStateOf(start.steps.joinToString("\n")) }
     var notes by remember(start) { mutableStateOf(start.notes) }
     var imagePath by remember(start) { mutableStateOf(start.imagePath) }
+    // While the four numbers are InstaPrep's estimate: what the recipe listed, and the texts the estimate filled in.
+    var listedNutrition by remember(start) { mutableStateOf(start.listedNutrition) }
+    var estimateTexts by remember(start) { mutableStateOf(if (start.isEstimated) listOf(calories, protein, carbs, fat) else null) }
+    val estimateInUse = listedNutrition != null && estimateTexts == listOf(calories, protein, carbs, fat)
+    val typed = Nutrients(calories.toDoubleOrNull(), protein.toDoubleOrNull(), carbs.toDoubleOrNull(), fat.toDoubleOrNull())
+    val servingCount = servings.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val finding by produceState<CalorieFinding?>(null, ingredients, servingCount, typed.calories, estimateInUse) {
+        delay(300) // wait for a pause in the typing
+        val lines = ingredients.toLines()
+        val listed = if (estimateInUse) ListedNutrition.decode(listedNutrition)?.calories else typed.calories
+        value = if (start.isFood || lines.isEmpty()) null else vm.checkCalories(lines, servingCount, listed)
+    }
+    fun fill(n: Nutrients) {
+        calories = n.calories?.let { numberText(it) }.orEmpty()
+        protein = n.protein?.let { numberText(it) }.orEmpty()
+        carbs = n.carbs?.let { numberText(it) }.orEmpty()
+        fat = n.fat?.let { numberText(it) }.orEmpty()
+    }
     var saving by remember { mutableStateOf(false) }
     val members by vm.members.collectAsState()
     val dietIssues = remember(title, ingredients, members) {
@@ -126,21 +151,29 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                                 sourceName = if (sourceUrl.isBlank()) null else start.sourceName,
                                 category = category,
                                 tags = tags.split(',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ").ifBlank { null },
-                                servings = servings.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                                servings = servingCount,
                                 prepMinutes = prep.toIntOrNull(),
                                 cookMinutes = cook.toIntOrNull(),
                                 servingSize = servingSize.trim().ifBlank { null },
-                                calories = calories.toDoubleOrNull(),
-                                protein = protein.toDoubleOrNull(),
-                                carbs = carbs.toDoubleOrNull(),
-                                fat = fat.toDoubleOrNull(),
+                                calories = typed.calories,
+                                protein = typed.protein,
+                                carbs = typed.carbs,
+                                fat = typed.fat,
+                                // Numbers typed in by hand are yours, not an estimate.
+                                listedNutrition = if (estimateInUse) listedNutrition else null,
                                 ingredients = ingredients.toLines(),
                                 steps = steps.toLines(),
                                 notes = notes.trim(),
                                 imagePath = imagePath,
                                 imageSourceUrl = if (imagePath == start.imagePath) start.imageSourceUrl else null,
                             )
-                            scope.launch { onSaved(vm.save(updated)) }
+                            scope.launch {
+                                // An estimate follows the ingredients and servings when those were changed.
+                                val redo = updated.isEstimated &&
+                                    (updated.ingredients != start.ingredients || updated.servings != start.servings)
+                                val estimate = if (redo) vm.checkCalories(updated)?.estimate else null
+                                onSaved(vm.save(if (estimate == null) updated else RecipeNutrition.withEstimate(updated, estimate)))
+                            }
                         },
                     ) { Text("Save") }
                 },
@@ -204,6 +237,22 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("Carbs g", carbs, { carbs = it }, Modifier.weight(1f), KeyboardType.Decimal)
                 Field("Fat g", fat, { fat = it }, Modifier.weight(1f), KeyboardType.Decimal)
+            }
+            finding?.let { f ->
+                CalorieNote(
+                    finding = f,
+                    estimated = estimateInUse,
+                    onUse = {
+                        listedNutrition = ListedNutrition.encode(typed)
+                        fill(RecipeNutrition.rounded(f.estimate))
+                        estimateTexts = listOf(calories, protein, carbs, fat)
+                    },
+                    onUndo = {
+                        ListedNutrition.decode(listedNutrition)?.let { fill(it) }
+                        listedNutrition = null
+                        estimateTexts = null
+                    },
+                )
             }
             Field("Ingredients (one per line)", ingredients, { ingredients = it }, minLines = 6)
             Field("Steps (one per line)", steps, { steps = it }, minLines = 6)

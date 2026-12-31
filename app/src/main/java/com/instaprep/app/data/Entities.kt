@@ -64,7 +64,12 @@ data class RecipeEntity(
     // food's source, nutrition per 100 g and portion choices as JSON (see FoodInfo).
     val kind: String? = null,
     val foodInfo: String? = null,
+    // v7: set while the numbers above are InstaPrep's estimate from the ingredients. It keeps what the
+    // recipe itself listed (see ListedNutrition), so the estimate can be undone.
+    val listedNutrition: String? = null,
 ) {
+    /** The nutrition was worked out from the ingredients, not listed by the source or typed in. */
+    val isEstimated: Boolean get() = listedNutrition != null
     val isFood: Boolean get() = kind == "food"
 
     /** Something from a restaurant's menu, as opposed to food you'd have at home. */

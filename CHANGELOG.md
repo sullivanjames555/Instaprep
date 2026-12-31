@@ -2,6 +2,27 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.10 (versionCode 12) — 2026-12-31
+
+### Added
+- **Checking off a meal asks how many servings you ate**, on Home and on the plan. Each amount from ¼ to 6 shows its calories, your usual portion is highlighted, and one tap logs it. Tapping a checked circle still takes the check off, and "change" opens the same question.
+- **Calorie check.** InstaPrep adds up a recipe's ingredients and compares a serving with what the recipe lists. The result shows on the recipe page, while you review an import, and for every recipe under More > Calorie check. "How it adds up" lists what each ingredient was counted as.
+- It spots a bun, tortilla, rice or pasta that the listed number leaves out.
+- Recipes that list no calories can use the estimate, one at a time or all at once. Nothing changes without a tap. Estimates are labeled, and the recipe's own numbers are kept so you can go back.
+- If an ingredient isn't known, the check says so and doesn't offer a half-counted estimate.
+
+### Changed
+- Editing the ingredients or servings of a recipe that uses an estimate works the estimate out again. Typing in your own numbers replaces it.
+- The database is now version 7. Backups include which recipes use an estimate and their original numbers.
+
+### Known limits
+- A listed number is only flagged when it's more than 25% (or 75 calories) away from the ingredients.
+- "Ate it" on a meal reminder still logs your usual portion without asking. Use "change" on Home to correct it.
+
+### Development
+- Ingredient calories live in `tools/ingredients.txt`; `tools/build_ingredients.py` takes the numbers from the app's USDA list. The build fails if the app's copy is out of date.
+- Tests run the check against the built-in recipes whose sites publish calories.
+
 ## 0.2.9 (versionCode 11) — 2026-12-30
 
 ### Added

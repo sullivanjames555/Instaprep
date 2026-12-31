@@ -57,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,9 +81,13 @@ import com.instaprep.app.domain.FoodInfo
 import com.instaprep.app.data.RecipeEntity
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.toShareText
+import com.instaprep.app.domain.CalorieCheck
+import com.instaprep.app.domain.CalorieFinding
 import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.RecipeNutrition
 import com.instaprep.app.domain.Quantities
 import com.instaprep.app.domain.Weeks
+import com.instaprep.app.ui.components.CalorieNote
 import com.instaprep.app.ui.components.DietWarnings
 import com.instaprep.app.ui.components.Pill
 import com.instaprep.app.ui.components.PhotoButtons
@@ -249,7 +254,8 @@ fun RecipeDetailScreen(
                 Spacer(Modifier.height(16.dp))
                 RatingRow(r.rating) { vm.setRating(r, it) }
                 Spacer(Modifier.height(16.dp))
-                NutritionCard(r)
+                val finding by produceState<CalorieFinding?>(null, r) { value = vm.checkCalories(r) }
+                NutritionCard(r, finding, onUseEstimate = { vm.useEstimate(r) }, onUseListed = { vm.useListedNutrition(r) })
                 if (r.isFood) {
                     FoodInfo.fromJson(r.foodInfo)?.let { info ->
                         if (info.portions.size > 1) {
@@ -414,8 +420,9 @@ private fun AddToPlanDialog(
 }
 
 @Composable
-private fun NutritionCard(r: RecipeEntity) {
-    if (r.calories == null && r.protein == null && r.carbs == null && r.fat == null) {
+private fun NutritionCard(r: RecipeEntity, finding: CalorieFinding?, onUseEstimate: () -> Unit, onUseListed: () -> Unit) {
+    val nothingListed = r.calories == null && r.protein == null && r.carbs == null && r.fat == null
+    if (nothingListed && finding == null) {
         Text(
             "One serving: ${r.servingLabel}",
             style = MaterialTheme.typography.titleSmall,
@@ -436,15 +443,29 @@ private fun NutritionCard(r: RecipeEntity) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Per serving", style = MaterialTheme.typography.labelLarge)
+            Text(if (r.isEstimated) "Per serving (estimate)" else "Per serving", style = MaterialTheme.typography.labelLarge)
             Text("One serving: ${r.servingLabel}", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Stat("Calories", r.calories?.let { "${it.whole()}" })
-                Stat("Protein", r.protein?.let { "${it.whole()} g" })
-                Stat("Carbs", r.carbs?.let { "${it.whole()} g" })
-                Stat("Fat", r.fat?.let { "${it.whole()} g" })
+            if (!nothingListed) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Stat("Calories", r.calories?.let { "${it.whole()}" })
+                    Stat("Protein", r.protein?.let { "${it.whole()} g" })
+                    Stat("Carbs", r.carbs?.let { "${it.whole()} g" })
+                    Stat("Fat", r.fat?.let { "${it.whole()} g" })
+                }
+                Spacer(Modifier.height(12.dp))
             }
+            if (!r.isEstimated && !r.isFood) {
+                CalorieCheck.macroMismatch(r.calories, r.protein, r.carbs, r.fat)?.let {
+                    Text(
+                        "The listed protein, carbs and fat come to about ${RecipeNutrition.roundCalories(it)} calories, " +
+                            "so one of these numbers is probably wrong.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+            }
+            if (finding != null) CalorieNote(finding, r.isEstimated, onUseEstimate, onUseListed)
         }
     }
 }

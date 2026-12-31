@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -52,11 +53,12 @@ import androidx.compose.material.icons.filled.Search
 import com.instaprep.app.reminders.Reminders
 import com.instaprep.app.BuildConfig
 import com.instaprep.app.data.ThemeMode
+import com.instaprep.app.domain.CalorieFinding
 import com.instaprep.app.ui.components.AppCard
 import com.instaprep.app.ui.components.EyebrowText
 
 @Composable
-fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, onReminders: () -> Unit) {
+fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, onReminders: () -> Unit, onCalories: () -> Unit) {
     val members by vm.members.collectAsState()
     val servings by vm.defaultServings.collectAsState()
     val context = LocalContext.current
@@ -89,6 +91,26 @@ fun MoreScreen(vm: AppViewModel, onHousehold: () -> Unit, onBackup: () -> Unit, 
                         onClick = { vm.addPendingPackRecipes() },
                     )
                 }
+            }
+            item {
+                val checks = vm.calorieChecks.collectAsState().value
+                val recipes = vm.recipes.collectAsState().value
+                val open = recipes.filterNot { it.isEstimated }.mapNotNull { checks?.get(it.id) }
+                val off = open.count { it.looksOff }
+                val none = open.count { it.verdict == CalorieFinding.Verdict.NOT_LISTED }
+                NavRow(
+                    icon = Icons.Filled.Calculate,
+                    title = "Calorie check",
+                    subtitle = when {
+                        checks == null -> "Compares each recipe's calories with its ingredients"
+                        off == 0 && none == 0 -> "Every recipe that can be checked looks right"
+                        else -> listOfNotNull(
+                            if (off > 0) "$off ${if (off == 1) "recipe looks" else "recipes look"} off" else null,
+                            if (none > 0) "$none ${if (none == 1) "doesn't" else "don't"} list any" else null,
+                        ).joinToString(", ") + ". Tap to see why"
+                    },
+                    onClick = onCalories,
+                )
             }
             item {
                 val missing = vm.recipes.collectAsState().value.count { !it.isFood && it.imagePath == null && !it.sourceUrl.isNullOrBlank() }

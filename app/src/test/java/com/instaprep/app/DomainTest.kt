@@ -360,6 +360,10 @@ class IntakeTest {
         assertEquals("½", i.servingsLabel(0.5))
         assertEquals("1", i.servingsLabel(1.0))
         assertEquals("1½", i.servingsLabel(1.5))
+        assertEquals("¼", i.servingsLabel(0.25))
+        assertEquals("¾ serving", i.servingsText(0.75))
+        assertEquals("1 serving", i.servingsText(1.0))
+        assertEquals("2½ servings", i.servingsText(2.5))
         assertEquals("1/6 of the recipe (it makes 6 servings)", chili.servingLabel)
         assertEquals("4 meatballs", chili.copy(servingSize = "4 meatballs").servingLabel)
     }

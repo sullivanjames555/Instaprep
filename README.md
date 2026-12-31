@@ -13,9 +13,11 @@ Everything stays on your phone. No account, subscription or server.
 
 Before big changes, make a backup: **More → Backup, restore and export → Create backup**, then share it to Google Drive.
 
-## What it does (0.2.0)
+## What it does
 - Dashboard, meal calendar, recipe library with photos, favorites, categories and tags
 - Import from recipe links (also by sharing a page from Chrome), pasted text or a photo
+- Daily calorie, protein and carb tally from the meals you check off, by servings eaten
+- Calorie check: compares each recipe with what its ingredients add up to
 - Serving-size scaling, consolidated grocery list by store section, household servings
 - Light and dark mode
 - Backup and restore (.zip), "Add from a file" to merge a shared plan, CSV and JSON export
@@ -52,6 +54,8 @@ or InstaPrep backup files. Without it, the app uses the built-in food list and O
 
 - Built-in common foods: USDA, Agricultural Research Service. FoodData Central, SR Legacy (2018). Public domain (CC0).
   Rebuilt by `tools/build_foods.py` through the "Build food database" workflow.
+- Calorie check: ingredient calories from the same USDA list, plus typical label values for a few things it lacks
+  (see `tools/ingredients.txt`).
 - Restaurant menus: nutrition numbers published by each restaurant for its U.S. menu, with the date they were read
   (see `tools/restaurants/`). InstaPrep isn't affiliated with or endorsed by any of them.
 - Packaged foods: Open Food Facts (openfoodfacts.org), data under the Open Database License. Shown with its source.

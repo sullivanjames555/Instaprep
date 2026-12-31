@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.instaprep.app.AppViewModel
 import com.instaprep.app.ui.screens.BackupScreen
+import com.instaprep.app.ui.screens.CalorieCheckScreen
 import com.instaprep.app.ui.screens.EditRecipeScreen
 import com.instaprep.app.ui.screens.FoodSearchScreen
 import com.instaprep.app.ui.screens.HomeScreen
@@ -132,7 +133,11 @@ fun InstaPrepApp(vm: AppViewModel) {
                     onHousehold = { nav.navigate("household") },
                     onBackup = { nav.navigate("backup") },
                     onReminders = { nav.navigate("reminders") },
+                    onCalories = { nav.navigate("calories") },
                 )
+            }
+            composable("calories") {
+                CalorieCheckScreen(vm = vm, onBack = { nav.popBackStack() }, onOpenRecipe = openRecipe)
             }
             composable("household") { HouseholdScreen(vm = vm, onBack = { nav.popBackStack() }) }
             composable("backup") { BackupScreen(vm = vm, onBack = { nav.popBackStack() }) }

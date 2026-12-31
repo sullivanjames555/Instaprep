@@ -3,6 +3,10 @@ package com.instaprep.app
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -16,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.instaprep.app.data.HouseholdMemberEntity
+import com.instaprep.app.data.PlanEntryEntity
 import com.instaprep.app.data.Repository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -24,6 +29,7 @@ import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** Opens the real app and walks through the main screens, so a crash stops the release. */
 @RunWith(AndroidJUnit4::class)
@@ -48,6 +54,11 @@ class AppSmokeTest {
     private fun tap(text: String, substring: Boolean = false) {
         waitFor(text, substring)
         rule.onAllNodesWithText(text, substring = substring).onFirst().performClick()
+    }
+
+    private fun scrollTap(text: String) {
+        waitFor(text)
+        rule.onAllNodesWithText(text).onFirst().performScrollTo().performClick()
     }
 
     private fun tab(name: String) {
@@ -142,6 +153,69 @@ class AppSmokeTest {
         } finally {
             runBlocking { repo.members().first().forEach { repo.deleteMember(it) } }
         }
+    }
+
+    /** Checking off a meal on Home asks how many servings, and the answer lands in the day's tally. */
+    @Test
+    fun checkingOffAMealAsksHowManyServings() {
+        val repo = Repository(rule.activity)
+        // The built-in recipes are added in the background on first launch.
+        rule.waitUntil("the recipes to be there", 20_000) {
+            runBlocking { repo.snapshot().recipes.any { it.title == "Chicken Fried Rice" } }
+        }
+        val entry = runBlocking {
+            val fried = repo.snapshot().recipes.first { it.title == "Chicken Fried Rice" }
+            repo.savePlanEntry(PlanEntryEntity(date = LocalDate.now().toString(), slot = "DINNER", recipeId = fried.id, servings = 4))
+        }
+        try {
+            waitFor("Chicken Fried Rice")
+            rule.onAllNodes(hasContentDescription("Mark eaten by Me") and hasAnyAncestor(hasText("Chicken Fried Rice")))
+                .onFirst().performScrollTo().performClick()
+            waitFor("How many servings did you eat?"); shot("32-how-many-servings")
+            rule.onNodeWithContentDescription("Ate 1½ servings").performClick()
+            waitGone("How many servings did you eat?")
+            waitFor("Ate 1½ servings · 788 cal · change"); shot("33-home-after-servings")
+            // "change" opens the same question, and tapping the check again takes it off without asking.
+            tap("Ate 1½ servings · 788 cal · change")
+            waitFor("How many servings did you eat?")
+            rule.onNodeWithContentDescription("Ate ¾ serving").performClick()
+            waitFor("Ate ¾ serving · 394 cal · change")
+        } finally {
+            runBlocking { repo.snapshot().plan.firstOrNull { it.id == entry }?.let { repo.deletePlanEntry(it) } }
+        }
+    }
+
+    /** The recipe page says what's off, shows how it adds up, and an estimate can be used and undone. */
+    @Test
+    fun calorieCheckOnARecipe() {
+        tab("Recipes")
+        tap("BBQ Pulled Chicken Sliders")
+        waitFor("seems to leave out the 12 slider buns", substring = true); shot("34-recipe-calorie-check")
+        scrollTap("How it adds up")
+        waitFor("12 slider buns"); shot("35-how-it-adds-up")
+        tap("Close")
+        scrollTap("Use 380 calories")
+        waitFor("Per serving (estimate)"); shot("36-recipe-estimate")
+        scrollTap("Go back to 214")
+        waitFor("Per serving")
+        waitFor("Use 380 calories")
+    }
+
+    /** More > Calorie check lists what's off and what's missing. */
+    @Test
+    fun calorieCheckList() {
+        tab("More")
+        tap("Calorie check")
+        waitFor("Worth a look", substring = true); shot("37-calorie-check")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("No calories listed", substring = true) and hasText("(", substring = true))
+        shot("38-calorie-check-missing")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Use the estimates for all", substring = true))
+        tap("Use the estimates for all", substring = true)
+        rule.waitUntil("the estimates to be filled in", 20_000) {
+            rule.onAllNodesWithText("Use the estimates for all", substring = true).fetchSemanticsNodes().isEmpty()
+        }
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Using an estimate", substring = true))
+        shot("39-calorie-check-filled")
     }
 
     @Test

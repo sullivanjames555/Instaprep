@@ -29,7 +29,7 @@ class BackupRoundTripTest {
             val apple = FoodDatabase.search(context, "apple").everyday.first()
             val food = repo.saveRecipe(FoodRecipes.toRecipe(apple.name, apple.info))
             val chili = repo.snapshot().recipes.first { !it.isFood }
-            repo.saveRecipe(chili.copy(rating = 9, favorite = true))
+            repo.saveRecipe(chili.copy(rating = 9, favorite = true, listedNutrition = "505.0|39.0||10.0"))
             val person = repo.saveMember(
                 HouseholdMemberEntity(name = "Test Person", portion = 0.5, calorieTarget = 1400, allergies = "peanuts", dislikes = "coleslaw"),
             )

@@ -18,7 +18,11 @@ import com.instaprep.app.data.StarterPack3
 import com.instaprep.app.data.Repository
 import com.instaprep.app.data.Slot
 import com.instaprep.app.data.ThemeMode
+import com.instaprep.app.domain.CalorieCheck
+import com.instaprep.app.domain.CalorieEstimate
+import com.instaprep.app.domain.CalorieFinding
 import com.instaprep.app.domain.DietCheck
+import com.instaprep.app.domain.RecipeNutrition
 import com.instaprep.app.domain.DietIssue
 import com.instaprep.app.domain.GroceryBuilder
 import com.instaprep.app.domain.GrocerySection
@@ -28,6 +32,7 @@ import com.instaprep.app.domain.Restaurants
 import com.instaprep.app.domain.Weeks
 import com.instaprep.app.importer.BulkImporter
 import com.instaprep.app.importer.ImageStore
+import com.instaprep.app.importer.IngredientList
 import com.instaprep.app.importer.OpenFoodFacts
 import com.instaprep.app.importer.UsdaOnline
 import com.instaprep.app.importer.FoodHit
@@ -242,6 +247,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val current = repo.recipeOnce(recipe.id) ?: return@launch
             repo.saveRecipe(current.copy(rating = rating?.coerceIn(1, 10)))
+        }
+    }
+
+    // ---------- Calorie check ----------
+    private val estimates = java.util.concurrent.ConcurrentHashMap<Pair<List<String>, Int>, CalorieEstimate>()
+
+    /** Adds up [ingredients] and compares a serving with the [listed] calories. */
+    suspend fun checkCalories(ingredients: List<String>, servings: Int, listed: Double?): CalorieFinding =
+        withContext(Dispatchers.Default) {
+            val table = IngredientList.load(getApplication())
+            if (estimates.size > 500) estimates.clear()
+            val estimate = estimates.getOrPut(ingredients to servings) { CalorieCheck.estimate(table, ingredients, servings) }
+            CalorieCheck.compare(listed, estimate)
+        }
+
+    suspend fun checkCalories(recipe: RecipeEntity): CalorieFinding? =
+        if (!RecipeNutrition.canCheck(recipe)) null
+        else checkCalories(recipe.ingredients, recipe.servings, RecipeNutrition.listed(recipe).calories)
+
+    /** Every recipe's calorie check, by recipe id. Null until the first pass is done; only worked out while shown. */
+    val calorieChecks: StateFlow<Map<Long, CalorieFinding>?> = recipes
+        .map { list -> list.mapNotNull { r -> checkCalories(r)?.let { r.id to it } }.toMap() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Uses what the ingredients add up to as this recipe's nutrition. The listed numbers are kept for [useListedNutrition]. */
+    fun useEstimate(recipe: RecipeEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.recipeOnce(recipe.id) ?: return@launch
+            val finding = checkCalories(current) ?: return@launch
+            repo.saveRecipe(RecipeNutrition.withEstimate(current, finding.estimate))
+        }
+    }
+
+    /** Goes back to the numbers the recipe came with. */
+    fun useListedNutrition(recipe: RecipeEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.recipeOnce(recipe.id) ?: return@launch
+            repo.saveRecipe(RecipeNutrition.withListed(current))
+        }
+    }
+
+    /** Fills in an estimate for every recipe that lists no calories and whose ingredients can all be counted. */
+    fun fillMissingCalories() {
+        viewModelScope.launch(Dispatchers.IO) {
+            recipes.value.filter { it.calories == null && !it.isEstimated }.forEach { r ->
+                val finding = checkCalories(r) ?: return@forEach
+                if (finding.verdict == CalorieFinding.Verdict.NOT_LISTED) {
+                    repo.recipeOnce(r.id)?.let { repo.saveRecipe(RecipeNutrition.withEstimate(it, finding.estimate)) }
+                }
+            }
         }
     }
 
