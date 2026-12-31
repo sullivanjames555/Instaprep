@@ -2,6 +2,11 @@
 
 All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionCode` goes up by one with every release.
 
+## 0.2.11 (versionCode 13) — 2026-12-31
+
+### Changed
+- Builds are now signed with InstaPrep's own permanent key. Coming from 0.2.10 or earlier still needs one last backup, uninstall, install and restore. After this version, updates install over the top and keep everything.
+
 ## 0.2.10 (versionCode 12) — 2026-12-31
 
 ### Added
