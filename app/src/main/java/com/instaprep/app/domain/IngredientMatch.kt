@@ -140,6 +140,18 @@ object FoodAmounts {
             .distinctBy { plain(it.label).lowercase().ifBlank { it.label } }
     }
 
+    private val meat = setOf(
+        "ground", "beef", "pork", "chicken", "turkey", "lamb", "steak", "roast", "sausage", "shrimp", "salmon", "cod", "tilapia", "brisket",
+    )
+
+    /** What a new ingredient starts out measured in: meat by the pound, the rest by its first portion. */
+    fun usualUnit(name: String, info: FoodInfo): Portion {
+        val words = IngredientTable.words(name)
+        val byPound = info.source != FoodInfo.SOURCE_OFF && info.per100g != null && words.any { it in meat } &&
+            words.none { it == "broth" || it == "stock" || it == "bouillon" || it == "cooked" || it == "flaxseed" || it == "ginger" }
+        return if (byPound) POUND else units(info).first()
+    }
+
     /** "1 medium (3" dia)" is measured in "medium (3" dia)"; "2 Tbsp" is a serving of 2 Tbsp. */
     fun unitName(p: Portion): String =
         if (leadingOne.containsMatchIn(p.label)) p.label.replace(leadingOne, "") else "serving (${p.label})"

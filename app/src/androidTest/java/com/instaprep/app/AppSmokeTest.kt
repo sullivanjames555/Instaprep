@@ -203,8 +203,8 @@ class AppSmokeTest {
         tap("ground turkey breast")
         waitFor("How much goes in?")
         field("Amount in the whole recipe").performTextReplacement("1.5")
-        rule.onNode(hasText("lb") and isSelectable()).performScrollTo().performClick()
-        rule.waitForIdle(); shot("41-how-much-goes-in")
+        // Meat starts out in pounds.
+        waitFor("680 g in the whole recipe"); shot("41-how-much-goes-in")
         scrollTap("Add to recipe")
         waitFor("1½ lb ground turkey breast")
         field("Or type one, e.g. 2 cups cooked rice").performScrollTo().performTextInput("3 cups cooked rice")
@@ -225,7 +225,13 @@ class AppSmokeTest {
     @Test
     fun matchAnIngredient() {
         tab("Recipes")
-        tap("Turkey Tacos")
+        waitFor("Search name, ingredient or tag")
+        field("Search name, ingredient or tag").performTextInput("Turkey Tacos")
+        rule.waitUntil("the search to finish", 20_000) {
+            rule.onAllNodes(hasText("Turkey Tacos") and hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(hasText("Turkey Tacos") and hasClickAction() and !hasSetTextAction()).onFirst().performClick()
+        waitFor("Ingredients")
         rule.onNodeWithContentDescription("Edit").performClick()
         waitFor("Edit recipe")
         scrollTap("1½ lb lean ground turkey")

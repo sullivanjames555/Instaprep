@@ -70,6 +70,7 @@ import com.instaprep.app.ui.components.RecipeImage
 import com.instaprep.app.ui.components.rememberPhotoPicker
 import com.instaprep.app.ui.components.toLines
 import com.instaprep.app.ui.components.whole
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -207,7 +208,7 @@ fun EditRecipeScreen(vm: AppViewModel, onBack: () -> Unit, onSaved: (Long) -> Un
                                 imagePath = imagePath,
                                 imageSourceUrl = if (imagePath == start.imagePath) start.imageSourceUrl else null,
                             )
-                            scope.launch {
+                            scope.launch(Dispatchers.Main) {
                                 // An estimate follows the ingredients, servings and foods as they are now.
                                 val estimate = if (updated.isEstimated || (pickedFoods && nothingTyped)) vm.checkCalories(updated)?.estimate else null
                                 onSaved(vm.save(if (estimate == null) updated else RecipeNutrition.withEstimate(updated, estimate)))

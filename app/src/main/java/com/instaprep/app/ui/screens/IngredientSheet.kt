@@ -348,7 +348,7 @@ private fun AmountForm(
         when {
             current != null -> (if (line != null) current.forLine(line) else current).let { it.amount to it.unit }
             line != null -> FoodAmounts.suggest(line, guess, food.info)
-            else -> 1.0 to units.first()
+            else -> 1.0 to FoodAmounts.usualUnit(food.name, food.info)
         }
     }
     var amountText by remember(start) { mutableStateOf(FoodAmounts.amountText(start.first)) }

@@ -145,6 +145,12 @@ class IngredientMatchTest {
         assertEquals("onion", first("onions"))
         assertEquals("ground turkey", first("ground turkey"))
         assertTrue(table.search("ground turkey").any { it.label == "93% lean ground turkey" || it.label == "99% lean ground turkey" })
+        fun unit(q: String) = table.search(q).first().let { FoodAmounts.unitName(FoodAmounts.usualUnit(it.label, it.toFood()!!)) }
+        assertEquals("lb", unit("ground turkey"))
+        assertEquals("lb", unit("chicken breast"))
+        assertEquals("cup", unit("chicken broth"))
+        assertEquals("cup", unit("cottage cheese"))
+        assertEquals("medium", unit("onion"))
         assertTrue(table.search("salt").none { it.per100 == null })
         assertEquals(emptyList<Any>(), table.search("  "))
         assertEquals(table.search("cheese").size, table.search("cheese").map { it.row }.distinct().size)
