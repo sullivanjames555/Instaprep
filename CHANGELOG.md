@@ -11,6 +11,10 @@ All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionC
 - Recipes that list no calories can use the estimate, one at a time or all at once. Nothing changes without a tap. Estimates are labeled, and the recipe's own numbers are kept so you can go back.
 - If an ingredient isn't known, the check says so and doesn't offer a half-counted estimate.
 
+### Fixed
+- **Grocery amounts written like "1-1/2 lbs"** were read as "1 to 1/2", so the shopping list asked for ½ lb instead of 1½. Found while checking the 40-recipe pack.
+- Importing a page that talks about its ingredients before the recipe card no longer pulls the whole article into the ingredient list. A recipe already saved that way (Slow Cooker Chicken Carnitas is one) needs to be deleted and imported again.
+
 ### Changed
 - Editing the ingredients or servings of a recipe that uses an estimate works the estimate out again. Typing in your own numbers replaces it.
 - The database is now version 7. Backups include which recipes use an estimate and their original numbers.
@@ -21,7 +25,7 @@ All notable changes to InstaPrep. Versions follow `MAJOR.MINOR.PATCH`; `versionC
 
 ### Development
 - Ingredient calories live in `tools/ingredients.txt`; `tools/build_ingredients.py` takes the numbers from the app's USDA list. The build fails if the app's copy is out of date.
-- Tests run the check against the built-in recipes whose sites publish calories.
+- Tests run the check against the built-in recipes whose sites publish calories. It was tuned on those and on 29 recipes from the 40-recipe pack.
 
 ## 0.2.9 (versionCode 11) — 2026-12-30
 

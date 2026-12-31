@@ -57,7 +57,7 @@ object RecipeNutrition {
     fun message(f: CalorieFinding): String {
         val sum = roundCalories(f.estimate.calories)
         val listed = f.listed?.roundToInt()
-        val side = f.sideNotCounted?.text?.substringBefore(',')?.trim()
+        val side = f.sideNotCounted?.text?.substringBefore(',')?.substringBefore('(')?.trim()
         return when (f.verdict) {
             CalorieFinding.Verdict.LOOKS_RIGHT -> "Checked: the ingredients add up to about $sum calories, close to the $listed listed."
             CalorieFinding.Verdict.LISTED_TOO_LOW -> when {
@@ -68,7 +68,7 @@ object RecipeNutrition {
             CalorieFinding.Verdict.LISTED_TOO_HIGH -> "Lists $listed calories, but the ingredients only add up to about $sum."
             CalorieFinding.Verdict.NOT_LISTED -> "No calories listed. The ingredients add up to about $sum a serving."
             CalorieFinding.Verdict.CANT_TELL -> {
-                val names = f.estimate.unknown.map { "\u201C${it.text.trim()}\u201D" }
+                val names = f.estimate.unknown.map { "\u201C${it.text.substringBefore('(').trim().take(60)}\u201D" }
                 val what = names.take(2).joinToString(" or ") + if (names.size > 2) " or ${names.size - 2} more" else ""
                 (if (listed == null) "No calories listed, and they can't be worked out: " else "Couldn't check the $listed calories: ") +
                     (if (names.isEmpty()) "the ingredients have no amounts." else "InstaPrep can't count $what.")

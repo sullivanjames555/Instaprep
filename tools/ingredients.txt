@@ -19,15 +19,16 @@
 ~ cayenne, cayenne pepper, red pepper flake, crushed red pepper, chili flake, lemon pepper, italian seasoning, herbs, dried herbs, seasoning, everything bagel seasoning, old bay, cajun seasoning, poultry seasoning, steak seasoning
 ~ thyme, rosemary, sage, dill, tarragon, marjoram, mint, chive, cilantro, parsley, basil, oregano, bay, coriander, turmeric, nutmeg, allspice, clove spice, cardamom, saffron, mustard powder, dry mustard, ground mustard
 ~ pickle juice, liquid smoke, stevia, monk fruit, erythritol, sweetener, zero calorie sweetener, sugar substitute, swerve, coffee, espresso, espresso powder, instant coffee, tea, msg, xanthan gum, almond extract, peppermint extract, hot sauce, hot pepper sauce, redhot, redhot sauce, tabasco, sriracha
-~ lemon zest, lime zest, orange zest, caper, horseradish
+~ lemon zest, lime zest, orange zest, caper, horseradish, parmesan rind, parmesan cheese rind, cheese rind, adobo seasoning
 ~ foil, aluminum foil, parchment, parchment paper, paper towel, skewer, wooden skewer, bamboo skewer, toothpick, muffin liner, cupcake liner, slow cooker, crockpot, crock pot, instant pot, pressure cooker, air fryer, sheet pan, baking sheet, baking dish, skillet, casserole dish, mason jar, meal prep container
 
 # --- Chicken and turkey (raw unless the name says cooked)
 chicken breast, chicken cutlet, chicken tender, chicken tenderloin, breast | 171077 | each=227 sm=170 lg=280 cup=140 bone=0.8
 chicken | 171077 | cup=140 each=227 bone=0.65
 chicken thigh | 173627 | each=110 sm=85 lg=140 bone=0.75
-chicken drumstick, chicken leg | 173614 | each=75 yield=0.65
-chicken wing, party wing, chicken wingette | 172390 | each=50 yield=0.55
+chicken drumstick, chicken leg | 173614 | each=95 yield=0.72
+chicken wing | 172390 | each=60 yield=0.55
+party wing, wingette, drumette, chicken wingette, chicken drumette | 172390 | each=33 yield=0.55
 whole chicken | 171447 | each=1200 yield=0.65
 skin on chicken thigh | 172385 | each=140 bone=0.8
 skin on chicken breast | 171474 | each=200 bone=0.8
@@ -141,6 +142,7 @@ laughing cow, light cheese wedge | 170/12/6/10 | each=21
 
 # --- Protein powders
 protein powder, vanilla protein powder, chocolate protein powder, whey protein, whey | 173180 | scoop=32 cup=96 each=32
+protein shake, vanilla protein shake, chocolate protein shake | 48/8.5/2/0.9 | cup=240 each=325 can=325
 collagen, collagen peptide | 360/90/0/0 | scoop=10 cup=80
 
 # --- Grains, bread and pasta
@@ -321,6 +323,7 @@ lettuce, romaine, romaine lettuce, mixed green, salad green, spring mix, arugula
 cabbage, green cabbage, red cabbage, napa cabbage | 169975 | cup=70 head=900 each=900 sm=700
 zucchini, summer squash, yellow squash | 169291 | cup=124 each=196 sm=118 lg=323
 butternut squash | 169295 | cup=140 each=900
+delicata squash, acorn squash | 168472 | cup=140 each=430 yield=0.75
 spaghetti squash | 169298 | cup=101 each=900
 cucumber, english cucumber | 168409 | cup=104 each=250 lg=301
 mushroom, white mushroom, cremini mushroom, baby bella mushroom, button mushroom, portobello | 169251 | cup=70 each=18 lg=23

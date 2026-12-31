@@ -79,7 +79,7 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
             "soup", "mix", "sauce", "dressing", "powder", "juice", "chip", "crust", "salad", "broth", "stock", "oil",
             "butter", "milk", "flour", "vinegar", "paste", "spread", "jerky", "bar", "cooky", "cake", "syrup", "noodle",
             "tortilla", "bread", "roll", "cracker", "cream", "creamer", "soda", "ale", "pie", "candy", "jello", "liqueur",
-            "dip", "glaze", "marinade", "gravy", "jam", "popcorn", "pretzel", "wrapper", "wine", "drink", "burger", "patty",
+            "dip", "glaze", "marinade", "gravy", "jam", "popcorn", "pretzel", "wrapper", "wine", "drink", "burger", "patty", "shake", "smoothie", "pudding", "wafer", "filling",
         )
         private val alwaysDifferent = setOf("vegan", "sugarfree", "imitation")
 
@@ -89,8 +89,9 @@ class IngredientTable(private val foods: List<KnownIngredient>) {
             "\\b(\\d{2})\\s*/\\s*\\d{1,2}\\b" to "$1%",
             "\\b(non-?\\s?fat|fat[- ]free|0%)" to " fatfree ",
             "\\b(low[- ]?fat|reduced[- ]fat|lite|light)\\b" to " light ",
-            "\\b(sugar[- ]free|no[- ]sugar[- ]added|unsweetened)\\b" to " sugarfree ",
-            "\\b(dairy[- ]free|plant[- ]based|meatless|vegan|vegetarian)\\b" to " vegan ",
+            "\\bsugar[- ]free\\b" to " sugarfree ",
+            "\\bno[- ]sugar[- ]added\\b" to " unsweetened ",
+            "\\b(dairy[- ]free|plant[- ]based|meatless|vegan|(vegetarian|veggie)(?= (ground|crumbles|sausage|bacon|burger|chicken|beef|meat)))\\b" to " vegan ",
             "\\b(gluten[- ]free|salt[- ]free|no[- ]salt[- ]added|low[- ]sodium|reduced[- ]sodium|low[- ]salt|unsalted|salted)\\b" to " ",
             "\\bhalf[\\s-]*(and|&|n)[\\s-]*half\\b" to " halfandhalf ",
             "\\b(bar-?b-?q(ue)?|barbe[cq]ue)\\b" to " bbq ",
@@ -272,13 +273,20 @@ object CalorieCheck {
     private val optional = Regex("\\boptional\\b|\\bif desired\\b|\\bif you like\\b", RegexOption.IGNORE_CASE)
     private val heading = Regex("^(?:for (?:the|serving)\\b.*|.*:)$", RegexOption.IGNORE_CASE)
     private val alreadyCooked = Regex("\\b(?:pre-?)?cooked\\b(?!\\s+(?:according|per|to|al dente|as directed))", RegexOption.IGNORE_CASE)
+    /** "7-inch tortillas": a size, not an amount. */
+    private val inches = Regex("^($NUM)\\s*(?:-|–)?\\s*(?:inch(?:es)?\\b|in\\.|\"|”)-?\\s*", RegexOption.IGNORE_CASE)
+    private val fromPackage = Regex("\\bfrom\\b|\\bpackage\\b|\\bpkg\\b", RegexOption.IGNORE_CASE)
+    private val onePiece = Regex("^(?:piece|knob|chunk|nub|stick|slice)\\b", RegexOption.IGNORE_CASE)
+    private val meatGrade = Regex("(\\d{2})\\s*(?:%|/\\s*\\d{1,2}\\b)")
+    private val zestOnly = Regex("\\bzest(?:ed)?\\b", RegexOption.IGNORE_CASE)
+    private val juiced = Regex("\\bjuiced?\\b", RegexOption.IGNORE_CASE)
     private val numberWords = mapOf(
         "a" to "1", "an" to "1", "one" to "1", "two" to "2", "three" to "3", "four" to "4", "five" to "5", "six" to "6",
         "eight" to "8", "ten" to "10", "twelve" to "12", "half" to "1/2",
     )
     private val sizeWords = mapOf(
         "small" to "sm", "medium" to "each", "medium-large" to "lg", "large" to "lg", "lg" to "lg", "extra-large" to "lg", "jumbo" to "lg",
-        "extra" to null, "big" to "lg", "whole" to null, "heaping" to null, "level" to null, "packed" to null, "scant" to null,
+        "extra" to null, "big" to "lg", "heaping" to null, "level" to null, "packed" to null, "scant" to null,
         "full" to null, "lightly" to null, "thin" to null, "thick" to null, "heaped" to null, "rounded" to null,
     )
     private val drainedContainers = setOf("can", "jar", "tin")
@@ -323,6 +331,15 @@ object CalorieCheck {
             text = "$n ${text.drop(firstWord.length + 1).replace(Regex("^(?:of\\s+)?(?:an?\\s+)(?!or)"), "")}"
         }
 
+        if (zestOnly.containsMatchIn(text) && !juiced.containsMatchIn(text)) return CheckedLine.Nothing(line)
+
+        var wide: Double? = null
+        inches.find(text)?.let { m ->
+            wide = IngredientParser.parseNumber(m.groupValues[1])
+            text = text.substring(m.range.last + 1)
+            if (onePiece.containsMatchIn(text)) text = "1 $text"
+            else if (!text.first().isDigit()) return if (known(table, text)?.per100 == null) CheckedLine.Nothing(line) else CheckedLine.Unknown(line, "no amount given")
+        }
         val q = quantity.find(text)
         if (q == null) {
             // "Salt and pepper to taste", "shredded cheese for topping"
@@ -332,6 +349,10 @@ object CalorieCheck {
         var amount = number(q.groupValues[1], q.groupValues[2]) ?: return CheckedLine.Unknown(line, "amount not clear")
         text = text.substring(q.range.last + 1).replace(multiplied, "").removePrefix("-").replace(Regex("^(?:of\\s+)?an?\\s+"), "")
 
+        inches.find(text)?.let { m ->
+            wide = IngredientParser.parseNumber(m.groupValues[1])
+            text = text.substring(m.range.last + 1)
+        }
         // "2 (15 oz) cans", "1 15-ounce can": the weight of each one.
         var eachGrams: Double? = null
         size.find(text)?.let { m ->
@@ -385,6 +406,8 @@ object CalorieCheck {
         val volume = measure?.kind == MeasureKind.VOLUME
         val teaspoons = if (volume) amount * measure!!.base else null
         val food = known(table, text, cups = volume && teaspoons!! >= 12)
+        // A 6-inch tortilla is a small one, a 10-inch one is large.
+        if (sizeKey == null) wide?.let { sizeKey = if (it <= 7) "sm" else if (it >= 10) "lg" else null }
         val little = word in barely || (teaspoons != null && teaspoons <= 3.0) ||
             (measure?.kind == MeasureKind.WEIGHT && amount * measure!!.base <= 15)
         if (food == null) {
@@ -393,7 +416,8 @@ object CalorieCheck {
         if (food.per100 == null || word in barely) return CheckedLine.Nothing(line)
 
         // A weight in brackets: "2 cups (240 g)", "2 cans black beans (15 oz each)", "4 chicken breasts (2 lb)"
-        val inside = parens.findAll(text).map { it.groupValues[1] }.firstNotNullOfOrNull { p -> weightInside.find(p)?.let { it to p } }
+        val inside = parens.findAll(text).map { it.groupValues[1] }.filterNot { fromPackage.containsMatchIn(it) }
+            .firstNotNullOfOrNull { p -> weightInside.find(p)?.let { it to p } }
         if (inside != null && eachGrams == null && measure?.kind != MeasureKind.WEIGHT) {
             val (m, p) = inside
             val g = number(m.groupValues[1], m.groupValues[2])?.let { grams(it, m.groupValues[3]) } ?: 0.0
@@ -463,7 +487,9 @@ object CalorieCheck {
             val name = part.replace(nameEnds, " ").trim()
             if (name.equals("peppers", ignoreCase = true)) return table.find("bell pepper")
             val choices = name.split(either)
-            val left = choices.first()
+            // "ground beef (93% lean)"
+            val grade = if (Regex("\\bground\\b", RegexOption.IGNORE_CASE).containsMatchIn(name)) meatGrade.find(text)?.groupValues?.get(1)?.let { "$it% " }.orEmpty() else ""
+            val left = if (meatGrade.containsMatchIn(choices.first())) choices.first() else grade + choices.first()
             val first = table.find(left, implied = implied)
             if (choices.size > 1) {
                 // "chicken or vegetable broth" is chicken broth, but "ground turkey or beef" is ground turkey.

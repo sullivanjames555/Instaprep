@@ -54,6 +54,16 @@ class CalorieCheckTest {
         reads("2 cloves garlic, minced", "garlic", 6.0)
         reads("1 x 400g can chopped tomatoes", "tomato", 400.0)
         reads("1 cup vegetable oil, for frying", "vegetable oil", 26.0)
+        // From real recipe pages
+        reads("1-1/2 lbs boneless skinless chicken breast", "chicken breast", 680.0)
+        reads("8 6-inch whole wheat flour tortillas", "whole wheat tortilla", 240.0)
+        reads("6 slices uncured turkey bacon (cut in half (from 1 8 oz package))", "turkey bacon", 96.0)
+        reads("8 chicken drumsticks (skin removed (about 30 oz total after))", "chicken drumstick", 612.0)
+        reads("2/3 cup liquid Orgain's vanilla protein shake", "vanilla protein shake", 160.0)
+        reads("1-inch piece fresh ginger", "fresh ginger", 15.0)
+        reads("1 whole chicken", "whole chicken", 1200.0)
+        reads("2 whole eggs", "whole egg", 100.0)
+        reads("16 ounce carton egg whites", "egg white", 454.0)
     }
 
     @Test
@@ -72,6 +82,10 @@ class CalorieCheckTest {
         assertEquals("cooked quinoa", name("1 cup cooked quinoa"))
         assertEquals("pasta", name("8 oz pasta, cooked according to package directions"))
         assertEquals("half and half", name("¾ cup half-and-half"))
+        assertEquals("93 ground beef", name("1 pound ground beef (93% lean )"))
+        assertEquals("coconut milk", name("1 can unsweetened coconut milk"))
+        assertEquals("refried bean", name("1 can vegetarian refried beans"))
+        assertEquals("unsweetened almond milk", name("1 cup unsweetened vanilla almond milk"))
         assertEquals("99% lean ground turkey", (line("1 lb 99% lean ground turkey") as CheckedLine.Counted).food.label)
         assertEquals("2% cottage cheese", (line("1 cup 2% cottage cheese") as CheckedLine.Counted).food.label)
         assertEquals("chicken breast", (line("1 chicken breast") as CheckedLine.Counted).food.label)
@@ -79,11 +93,12 @@ class CalorieCheckTest {
 
     @Test
     fun leavesOutWhatItShouldAndAdmitsWhatItDoesNotKnow() {
-        listOf("Kosher salt and freshly ground black pepper, to taste", "1 bunch cilantro", "For the sauce:", "2¼ cups water", "a pinch of salt")
+        listOf("Kosher salt and freshly ground black pepper, to taste", "1 bunch cilantro", "For the sauce:", "2¼ cups water", "a pinch of salt", "1 Slow Cooker",
+            "1 orange, zest of", "1 large Parmesan cheese rind")
             .forEach { assertTrue(it, line(it) is CheckedLine.Nothing) }
         listOf("1 jalapeño, diced (optional)", "Taco shells or tortillas", "1 tsp za'atar")
             .forEach { assertTrue(it, line(it) is CheckedLine.LeftOut) }
-        listOf("1 can cheddar cheese soup", "1 cup ice cream", "2 tbsp vegan butter", "1/2 cup peanut butter chips", "1 cup crushed pretzels")
+        listOf("1 can cheddar cheese soup", "1 cup ice cream", "2 tbsp vegan butter", "7- inch low carb tortillas (or gluten-free)", "1/2 cup peanut butter chips", "1 cup crushed pretzels")
             .forEach { assertTrue(it, line(it) is CheckedLine.Unknown) }
         // Nonsense never crashes the check.
         listOf("1", "½", "12 oz.", "1 (12 oz", "1 1 1", "1/0 cup milk", "(", "🍗 chicken", "1 cup", "- ", "or").forEach { line(it) }

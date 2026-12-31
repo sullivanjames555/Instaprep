@@ -104,6 +104,8 @@ object IngredientParser {
     private val labelRegex = Regex("^([A-Za-z][A-Za-z ]{1,15}):\\s+")
     private val parenRegex = Regex("^\\(([^)]*)\\)\\s*")
 
+    private val hyphenated = Regex("(?<![\\d/])(\\d+)-(\\d/\\d+)(?!\\d)")
+
     /** Replaces "1½" with "1 1/2" so the quantity regex can read it. */
     fun normalize(text: String): String {
         val sb = StringBuilder()
@@ -116,7 +118,8 @@ object IngredientParser {
                 sb.append(ch)
             }
         }
-        return sb.toString().replace('\u00A0', ' ').trim()
+        // "1-1/2 lbs" is one and a half, not "1 to 1/2".
+        return sb.toString().replace('\u00A0', ' ').replace(hyphenated, "$1 $2").trim()
     }
 
     fun parseNumber(text: String): Double? {

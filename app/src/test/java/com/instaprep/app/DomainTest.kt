@@ -23,6 +23,40 @@ import org.junit.Test
 import java.net.InetAddress
 
 class IngredientParserTest {
+    /** Some sites write one and a half as "1-1/2"; the grocery list must not turn that into half a pound. */
+    @Test fun hyphenatedMixedNumber() {
+        val p = IngredientParser.parse("1-1/2 lbs boneless skinless chicken breast")
+        assertEquals(1.5, p.quantity!!, 1e-9)
+        assertNull(p.quantityMax)
+        assertEquals(1.0, IngredientParser.parse("1-2 tsp cumin").quantity!!, 1e-9)
+        assertEquals(2.0, IngredientParser.parse("1-2 tsp cumin").quantityMax!!, 1e-9)
+        assertEquals(1.5, IngredientParser.parse("1-1½ cups milk").quantityMax!!, 1e-9)
+        assertEquals("3 lbs boneless skinless chicken breast", Quantities.scaleLine("1-1/2 lbs boneless skinless chicken breast", 2.0))
+    }
+
+    /** A blog post that talks about its ingredients before the recipe card. */
+    @Test fun usesTheIngredientListWithAmounts() {
+        val r = RecipeParser.fromText(
+            """
+            Chicken Carnitas
+            Ingredients You'll Need
+            Boneless, skinless chicken thighs stay juicy in the slow cooker.
+            Tomato paste for concentrated flavor
+            How to Make Chicken Carnitas
+            Add everything to the slow cooker and stir.
+            Ingredients
+            1 ½ lbs boneless skinless chicken thighs
+            2 teaspoons garlic powder
+            2 bay leaves, dry
+            Instructions
+            Cook on low for 6 to 8 hours.
+            """.trimIndent(),
+        )
+        assertEquals("Chicken Carnitas", r.title)
+        assertEquals(listOf("1 ½ lbs boneless skinless chicken thighs", "2 teaspoons garlic powder", "2 bay leaves, dry"), r.ingredients)
+        assertEquals(listOf("Cook on low for 6 to 8 hours."), r.steps)
+    }
+
     @Test fun mixedNumberAndUnit() {
         val p = IngredientParser.parse("1½ lb boneless skinless chicken breast")
         assertEquals(1.5, p.quantity!!, 1e-9)

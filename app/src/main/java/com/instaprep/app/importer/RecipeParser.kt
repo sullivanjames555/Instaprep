@@ -229,8 +229,11 @@ object RecipeParser {
         val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) return RecipeEntity(title = "")
 
-        val ingredientIndex = lines.indexOfFirst { isHeader(it, ingredientHeaders) }
-        val stepIndex = lines.indexOfFirst { isHeader(it, stepHeaders) }
+        // Food blogs often have an "Ingredients you'll need" chat before the real list: use the one with amounts in it.
+        val ingredientIndex = lines.indices.filter { isHeader(lines[it], ingredientHeaders) }
+            .maxByOrNull { start -> lines.drop(start + 1).takeWhile { !isHeader(it, stepHeaders) && !isHeader(it, ingredientHeaders) }.count(::looksLikeIngredient) }
+            ?: -1
+        val stepIndex = lines.indices.firstOrNull { it > ingredientIndex && isHeader(lines[it], stepHeaders) } ?: -1
         val title = lines.firstOrNull { !isHeader(it, ingredientHeaders) && !isHeader(it, stepHeaders) }.orEmpty()
 
         val ingredients: List<String>
